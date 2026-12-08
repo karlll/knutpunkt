@@ -240,12 +240,24 @@ make test
 # Run with coverage reports
 make test-coverage
 
+# Scan frontend and backend dependencies for known vulnerabilities
+make audit
+
 # Clean all build artifacts
 make clean
 
 # Show version
 make version
 ```
+
+`make audit` runs `npm audit` for the frontend and OSV-Scanner for the backend,
+including test dependencies. Install [OSV-Scanner v2](https://google.github.io/osv-scanner/installation/)
+and make it available on `PATH`. Gradle generates a CycloneDX inventory of
+resolved backend dependencies at `backend/build/reports/cyclonedx-direct/bom.json`
+for OSV-Scanner to scan; no NVD API key is required. The target runs both scans
+and exits nonzero if either fails or reports vulnerabilities. The scans require
+network access and send dependency information to the configured npm registry
+and OSV service.
 
 ### Project Structure
 

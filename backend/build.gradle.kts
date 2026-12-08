@@ -6,7 +6,13 @@ plugins {
     application
     id("org.openapi.generator") version "7.1.0"
     id("com.github.johnrengelman.shadow") version "8.1.1"
+    id("org.cyclonedx.bom") version "3.6.1"
     jacoco
+}
+
+tasks.cyclonedxDirectBom {
+    includeConfigs = listOf("compileClasspath", "runtimeClasspath", "testCompileClasspath", "testRuntimeClasspath")
+    failOnUnresolvedDependencies = true
 }
 
 group = "com.ninjacontrol.knutpunkt"
@@ -20,10 +26,12 @@ val ktorVersion = "3.1.0"
 val kotlinxSerializationVersion = "1.6.2"
 val kamlVersion = "0.55.0"
 val commonmarkVersion = "0.21.0"
-val logbackVersion = "1.4.14"
+val logbackVersion = "1.5.34"
 val cliktVersion = "5.1.0"
 
 dependencies {
+    implementation(platform("io.netty:netty-bom:4.1.137.Final"))
+
     // Ktor server
     implementation("io.ktor:ktor-server-core-jvm:$ktorVersion")
     implementation("io.ktor:ktor-server-netty-jvm:$ktorVersion")
