@@ -134,6 +134,8 @@ export function TerminalDialog({ open, onOpenChange, taskId, onSwitchToTab }: Te
       sessions &&
       sessions.length > sessionCountBeforeCreate
     ) {
+      // Remember completion so a later session deletion cannot restart creation.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsCreatingNewSession(false)
       setSessionCountBeforeCreate(null)
     }

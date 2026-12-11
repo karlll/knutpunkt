@@ -1,6 +1,6 @@
-import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
+import { useState, useCallback, useRef, useMemo } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useTaskEvents } from '@/contexts/TaskEventsContext'
+import { useTaskEvents } from '@/contexts/taskEvents'
 import {
   Dialog,
   DialogContent,
@@ -75,14 +75,16 @@ function arraysEqual(a: string[], b: string[]): boolean {
   return sortedA.every((val, index) => val === sortedB[index])
 }
 
-export function TaskDialog({ mode, task, open, onOpenChange, readOnly = false }: TaskDialogProps) {
+export function TaskDialog(props: TaskDialogProps) {
+  if (!props.open) return null
+  return <TaskDialogContent key={`${props.mode}:${props.task?.id ?? ''}`} {...props} />
+}
+
+function TaskDialogContent({ mode, task, open, onOpenChange, readOnly = false }: TaskDialogProps) {
   const queryClient = useQueryClient()
   const [settings] = useSettings()
   const editorRef = useRef<MarkdownEditorRef>(null)
   const { trackMutation } = useTaskEvents()
-
-  // Store initial form data for unsaved changes detection
-  const initialFormDataRef = useRef(DEFAULT_FORM_DATA)
 
   // State for confirmation dialog
   const [showConfirmClose, setShowConfirmClose] = useState(false)
@@ -103,29 +105,17 @@ export function TaskDialog({ mode, task, open, onOpenChange, readOnly = false }:
     return { ...DEFAULT_FORM_DATA }
   }
 
-  const [formData, setFormData] = useState(getInitialFormData())
+  const [initialFormData] = useState(getInitialFormData)
+  const [formData, setFormData] = useState(initialFormData)
   const [newAssignee, setNewAssignee] = useState('')
   const [newCategory, setNewCategory] = useState('')
   const [isMetadataOpen, setIsMetadataOpen] = useState(false)
-
-  // Reset form data when dialog opens or mode/task changes
-  useEffect(() => {
-    if (open) {
-      const initial = getInitialFormData()
-      setFormData(initial)
-      initialFormDataRef.current = initial
-      setNewAssignee('')
-      setNewCategory('')
-      setShowConfirmClose(false)
-      setShowConfirmDelete(false)
-    }
-  }, [open, mode, task?.id])
 
   // Check for unsaved changes
   const hasUnsavedChanges = useMemo(() => {
     if (readOnly) return false
 
-    const initial = initialFormDataRef.current
+    const initial = initialFormData
     const current = formData
 
     return (
@@ -136,7 +126,7 @@ export function TaskDialog({ mode, task, open, onOpenChange, readOnly = false }:
       !arraysEqual(initial.assignees, current.assignees) ||
       !arraysEqual(initial.categories, current.categories)
     )
-  }, [formData, readOnly])
+  }, [formData, initialFormData, readOnly])
 
   // Handle close attempt (for Cancel button)
   const handleCloseAttempt = useCallback(() => {

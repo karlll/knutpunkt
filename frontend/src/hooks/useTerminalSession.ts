@@ -89,6 +89,8 @@ export function useTerminalSession(
       url += `?${params.toString()}`
     }
 
+    // Reset the status for each new socket, including connections restarted by changed callbacks.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setConnectionStatus('connecting')
     setError(undefined)
 

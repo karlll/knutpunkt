@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 const meta = {
   title: 'Components/BackendSettingsDialog',
   component: BackendSettingsDialog,
+  args: { open: false, onOpenChange: () => {} },
   parameters: {
     layout: 'centered',
     msw: {
@@ -68,7 +69,6 @@ function InteractiveBackendSettingsDialog() {
 
 // Default story - interactive dialog
 export const Default: Story = {
-  args: {} as any,
   render: () => <InteractiveBackendSettingsDialog />,
 }
 
@@ -113,6 +113,5 @@ function BackendSettingsWithExplanation() {
 }
 
 export const WithExplanation: Story = {
-  args: {} as any,
   render: () => <BackendSettingsWithExplanation />,
 }

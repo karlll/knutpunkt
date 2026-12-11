@@ -75,6 +75,29 @@ describe('TaskDialog', () => {
     expect(titleInput.value).toBe('Test Task')
   })
 
+  it('preserves edits on task updates but resets them when reopened or switching tasks', async () => {
+    const user = userEvent.setup()
+    const onOpenChange = vi.fn()
+    const { rerender } = render(
+      <TaskDialog mode="edit" task={mockTask} open onOpenChange={onOpenChange} />,
+      { wrapper: createWrapper() }
+    )
+
+    await user.clear(screen.getByLabelText(/title/i))
+    await user.type(screen.getByLabelText(/title/i), 'Draft')
+    rerender(<TaskDialog mode="edit" task={{ ...mockTask, title: 'Updated remotely' }} open onOpenChange={onOpenChange} />)
+    expect(screen.getByLabelText(/title/i)).toHaveValue('Draft')
+
+    rerender(<TaskDialog mode="edit" task={mockTask} open={false} onOpenChange={onOpenChange} />)
+    rerender(<TaskDialog mode="edit" task={mockTask} open onOpenChange={onOpenChange} />)
+    expect(screen.getByLabelText(/title/i)).toHaveValue('Test Task')
+
+    rerender(<TaskDialog mode="edit" task={{ ...mockTask, id: '456', title: 'Another task' }} open onOpenChange={onOpenChange} />)
+    expect(screen.getByLabelText(/title/i)).toHaveValue('Another task')
+    await user.click(screen.getByRole('button', { name: /cancel/i }))
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
   it('shows collapsible metadata section', () => {
     const onOpenChange = vi.fn()
 

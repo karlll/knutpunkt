@@ -44,7 +44,7 @@ class MockEventSource {
   }
 
   // Helper to simulate SSE message
-  simulateMessage(type: string, data: any): void {
+  simulateMessage(type: string, data: unknown): void {
     const event = new MessageEvent(type, { data: JSON.stringify(data) })
     this.dispatchEvent(event)
   }
@@ -62,10 +62,11 @@ describe('useTaskEvents', () => {
     })
 
     // Mock EventSource constructor
+    const registerInstance = (instance: MockEventSource) => { eventSourceInstance = instance }
     vi.stubGlobal('EventSource', class extends MockEventSource {
       constructor(url: string) {
         super(url)
-        eventSourceInstance = this
+        registerInstance(this)
       }
     })
 

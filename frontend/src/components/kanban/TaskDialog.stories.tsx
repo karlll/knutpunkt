@@ -9,6 +9,7 @@ import type { Task } from '@/lib/api'
 const meta = {
   title: 'Kanban/TaskDialog',
   component: TaskDialog,
+  args: { mode: 'create', open: false, onOpenChange: () => {} },
   parameters: {
     layout: 'centered',
   },
@@ -92,7 +93,6 @@ Consider using Docker for development environment consistency.`,
 
 // Create mode stories
 export const CreateMode: Story = {
-  args: {} as any,
   render: () => <InteractiveCreateDialog />,
 }
 
@@ -106,12 +106,10 @@ export const CreateModeOpen: Story = {
 
 // Edit mode stories
 export const EditMode: Story = {
-  args: {} as any,
   render: () => <InteractiveEditDialog task={baseTask} />,
 }
 
 export const EditPlannedTask: Story = {
-  args: {} as any,
   render: () => (
     <InteractiveEditDialog
       task={{
@@ -138,7 +136,6 @@ Implement JWT-based authentication for the API.
 }
 
 export const EditDoneTask: Story = {
-  args: {} as any,
   render: () => (
     <InteractiveEditDialog
       task={{
@@ -167,7 +164,6 @@ All mockups have been reviewed and approved by the team.`,
 }
 
 export const EditLowPriorityTask: Story = {
-  args: {} as any,
   render: () => (
     <InteractiveEditDialog
       task={{
@@ -186,7 +182,6 @@ export const EditLowPriorityTask: Story = {
 }
 
 export const EditMinimalTask: Story = {
-  args: {} as any,
   render: () => (
     <InteractiveEditDialog
       task={{
@@ -205,7 +200,6 @@ export const EditMinimalTask: Story = {
 }
 
 export const EditMultipleAssignees: Story = {
-  args: {} as any,
   render: () => (
     <InteractiveEditDialog
       task={{
@@ -230,7 +224,6 @@ All team members should attend.`,
 }
 
 export const EditManyCategories: Story = {
-  args: {} as any,
   render: () => (
     <InteractiveEditDialog
       task={{
@@ -266,7 +259,6 @@ Major refactoring effort to improve code quality and maintainability.
 }
 
 export const EditLongDescription: Story = {
-  args: {} as any,
   render: () => (
     <InteractiveEditDialog
       task={{

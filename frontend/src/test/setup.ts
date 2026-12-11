@@ -36,7 +36,7 @@ class MockEventSource {
     this.readyState = 2 // CLOSED
   }
 
-  dispatchEvent(_event: Event): boolean {
+  dispatchEvent(): boolean {
     return true
   }
 }

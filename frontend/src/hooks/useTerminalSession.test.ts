@@ -64,10 +64,11 @@ describe('useTerminalSession', () => {
     consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     // Mock global WebSocket with a class
+    const registerInstance = (instance: MockWebSocket) => { mockWs = instance }
     class MockedWebSocket extends MockWebSocket {
       constructor(url: string) {
         super(url)
-        mockWs = this
+        registerInstance(this)
       }
     }
 

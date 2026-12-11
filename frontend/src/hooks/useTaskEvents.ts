@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { components } from '@/types/api'
 
@@ -37,7 +37,7 @@ export function useTaskEvents(options: UseTaskEventsOptions = {}) {
     }, 30000)
   }
 
-  const connect = () => {
+  const connect = useCallback(function connect() {
     if (!enabled) return
 
     const apiBase = import.meta.env.VITE_API_BASE_URL || '/api/v1'
@@ -142,7 +142,7 @@ export function useTaskEvents(options: UseTaskEventsOptions = {}) {
     }
 
     eventSourceRef.current = eventSource
-  }
+  }, [enabled, queryClient])
 
   useEffect(() => {
     if (enabled) {
@@ -161,7 +161,7 @@ export function useTaskEvents(options: UseTaskEventsOptions = {}) {
         reconnectTimeoutRef.current = null
       }
     }
-  }, [enabled])
+  }, [enabled, connect])
 
   return {
     trackMutation,

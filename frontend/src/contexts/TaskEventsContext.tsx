@@ -1,15 +1,10 @@
-import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { components } from '@/types/api'
+import { TaskEventsContext } from './taskEvents'
 
 type Task = components['schemas']['Task']
 type TaskEvent = components['schemas']['TaskEvent']
-
-interface TaskEventsContextValue {
-  trackMutation: (clientMutationId: string) => void
-}
-
-const TaskEventsContext = createContext<TaskEventsContextValue | null>(null)
 
 interface TaskEventsProviderProps {
   children: ReactNode
@@ -35,7 +30,7 @@ export function TaskEventsProvider({ children, enabled = true }: TaskEventsProvi
     }, 30000)
   }
 
-  const connect = () => {
+  const connect = useCallback(function connect() {
     if (!enabled) return
 
     const apiBase = import.meta.env.VITE_API_BASE_URL || '/api/v1'
@@ -131,7 +126,7 @@ export function TaskEventsProvider({ children, enabled = true }: TaskEventsProvi
     }
 
     eventSourceRef.current = eventSource
-  }
+  }, [enabled, queryClient])
 
   useEffect(() => {
     if (enabled) {
@@ -150,25 +145,11 @@ export function TaskEventsProvider({ children, enabled = true }: TaskEventsProvi
         reconnectTimeoutRef.current = null
       }
     }
-  }, [enabled])
+  }, [enabled, connect])
 
   return (
     <TaskEventsContext.Provider value={{ trackMutation }}>
       {children}
     </TaskEventsContext.Provider>
   )
-}
-
-/**
- * Hook to access the task events context.
- * Returns the trackMutation function for deduplication.
- */
-export function useTaskEvents() {
-  const context = useContext(TaskEventsContext)
-  
-  if (!context) {
-    throw new Error('useTaskEvents must be used within TaskEventsProvider')
-  }
-  
-  return context
 }
