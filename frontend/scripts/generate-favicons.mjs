@@ -7,7 +7,7 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 
 const publicDir = join(__dirname, '..', 'public')
-const svgPath = join(publicDir, 'favicon.svg')
+const svgPath = join(publicDir, 'branding', 'knutpunkt-app-icon.svg')
 
 // Read the SVG file
 const svgBuffer = readFileSync(svgPath)

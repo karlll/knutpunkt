@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render } from '@testing-library/react'
-import { MarkdownEditor } from './markdown-editor'
+import { MarkdownEditor, type MarkdownEditorRef } from './markdown-editor'
 
 describe('MarkdownEditor', () => {
   it('renders without crashing', () => {
@@ -68,12 +68,11 @@ describe('MarkdownEditor', () => {
     expect(editor).toBeInTheDocument()
   })
 
-  it('applies dark theme styling', () => {
+  it('renders the themed editor', () => {
     const onChange = vi.fn()
     const { container } = render(
       <MarkdownEditor value="# Test" onChange={onChange} />
     )
-    // Check that the oneDark theme is applied (it adds cm-theme class)
     const editor = container.querySelector('.cm-editor')
     expect(editor).toBeInTheDocument()
   })
@@ -147,7 +146,7 @@ describe('MarkdownEditor', () => {
 
   it('exposes isInVimEditMode method via ref', () => {
     const onChange = vi.fn()
-    const ref = { current: null } as React.RefObject<any>
+    const ref = { current: null } as React.RefObject<MarkdownEditorRef | null>
     render(
       <MarkdownEditor ref={ref} value="# Test" onChange={onChange} vimMode={true} />
     )
@@ -157,7 +156,7 @@ describe('MarkdownEditor', () => {
 
   it('exposes exitVimEditMode method via ref', () => {
     const onChange = vi.fn()
-    const ref = { current: null } as React.RefObject<any>
+    const ref = { current: null } as React.RefObject<MarkdownEditorRef | null>
     render(
       <MarkdownEditor ref={ref} value="# Test" onChange={onChange} vimMode={true} />
     )
@@ -167,7 +166,7 @@ describe('MarkdownEditor', () => {
 
   it('isInVimEditMode returns false in NORMAL mode', () => {
     const onChange = vi.fn()
-    const ref = { current: null } as React.RefObject<any>
+    const ref = { current: null } as React.RefObject<MarkdownEditorRef | null>
     render(
       <MarkdownEditor ref={ref} value="# Test" onChange={onChange} vimMode={true} />
     )
@@ -177,7 +176,7 @@ describe('MarkdownEditor', () => {
 
   it('isInVimEditMode returns false when VIM mode is disabled', () => {
     const onChange = vi.fn()
-    const ref = { current: null } as React.RefObject<any>
+    const ref = { current: null } as React.RefObject<MarkdownEditorRef | null>
     render(
       <MarkdownEditor ref={ref} value="# Test" onChange={onChange} vimMode={false} />
     )

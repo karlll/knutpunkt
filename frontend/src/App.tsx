@@ -8,6 +8,7 @@ import { TerminalDialog } from '@/components/terminal/TerminalDialog'
 import { Header } from '@/components/Header'
 import { useTerminalStore } from '@/stores/terminalStore'
 import { api } from '@/lib/api'
+import { useApplyTheme } from '@/hooks/useResolvedTheme'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -19,6 +20,7 @@ const queryClient = new QueryClient({
 })
 
 function AppContent() {
+  useApplyTheme()
   const { pinnedSessions, unpinSession } = useTerminalStore()
   const [terminalDialogOpen, setTerminalDialogOpen] = useState(false)
   const [createTaskDialogOpen, setCreateTaskDialogOpen] = useState(false)

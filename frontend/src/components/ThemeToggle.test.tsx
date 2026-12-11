@@ -1,77 +1,56 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { ThemeToggle } from './ThemeToggle'
+import { useApplyTheme } from '@/hooks/useResolvedTheme'
+import { useThemeStore } from '@/stores/themeStore'
 
-describe('ThemeToggle', () => {
+function TestApp() {
+  useApplyTheme()
+  return <ThemeToggle />
+}
+
+describe('theme application', () => {
+  let matches: boolean
+  let listeners: Set<() => void>
+
   beforeEach(() => {
-    // Reset the document element classes before each test
+    matches = false
+    listeners = new Set()
+    vi.stubGlobal('matchMedia', vi.fn(() => ({
+      get matches() { return matches },
+      addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+    })))
+    useThemeStore.setState({ theme: 'system' })
     document.documentElement.className = ''
+    delete document.documentElement.dataset.theme
   })
 
-  it('renders a button', () => {
-    render(<ThemeToggle />)
-    const button = screen.getByRole('button')
-    expect(button).toBeInTheDocument()
+  it('follows changes to the system preference without a theme attribute', () => {
+    render(<TestApp />)
+    expect(document.documentElement).not.toHaveAttribute('data-theme')
+    expect(document.documentElement).toHaveClass('light')
+    act(() => {
+      matches = true
+      listeners.forEach((listener) => listener())
+    })
+    expect(document.documentElement).toHaveClass('dark')
+    expect(screen.getByRole('button')).toHaveAttribute('title', 'Switch to light mode')
   })
 
-  it('starts with dark mode enabled', () => {
-    render(<ThemeToggle />)
-    const button = screen.getByRole('button')
-    // Should show Sun icon in dark mode (to switch to light)
-    expect(button.querySelector('svg')).toBeInTheDocument()
-    expect(button).toHaveAttribute('title', 'Switch to light mode')
-  })
-
-  it('applies dark class to document element on initial render', () => {
-    render(<ThemeToggle />)
-    expect(document.documentElement.classList.contains('dark')).toBe(true)
-  })
-
-  it('toggles theme when clicked', async () => {
+  it('allows explicit overrides and toggles relative to the resolved theme', async () => {
     const user = userEvent.setup()
-    render(<ThemeToggle />)
-    const button = screen.getByRole('button')
-
-    // Initial state: dark mode
-    expect(document.documentElement.classList.contains('dark')).toBe(true)
-
-    // Click to switch to light mode
-    await user.click(button)
-    expect(button).toHaveAttribute('title', 'Switch to dark mode')
-    expect(document.documentElement.classList.contains('light')).toBe(true)
-    expect(document.documentElement.classList.contains('dark')).toBe(false)
-
-    // Click again to switch back to dark mode
-    await user.click(button)
-    expect(button).toHaveAttribute('title', 'Switch to light mode')
-    expect(document.documentElement.classList.contains('dark')).toBe(true)
-    expect(document.documentElement.classList.contains('light')).toBe(false)
-  })
-
-  it('removes previous theme class when switching', async () => {
-    const user = userEvent.setup()
-    render(<ThemeToggle />)
-    const button = screen.getByRole('button')
-
-    await user.click(button)
-    expect(document.documentElement.classList.contains('dark')).toBe(false)
-    expect(document.documentElement.classList.contains('light')).toBe(true)
-
-    await user.click(button)
-    expect(document.documentElement.classList.contains('light')).toBe(false)
-    expect(document.documentElement.classList.contains('dark')).toBe(true)
-  })
-
-  it('has outline variant', () => {
-    render(<ThemeToggle />)
-    const button = screen.getByRole('button')
-    expect(button).toHaveClass('border-input')
-  })
-
-  it('has icon size', () => {
-    render(<ThemeToggle />)
-    const button = screen.getByRole('button')
-    expect(button).toHaveClass('h-9', 'w-9')
+    matches = true
+    render(<TestApp />)
+    await user.click(screen.getByRole('button'))
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light')
+    act(() => {
+      matches = false
+      listeners.forEach((listener) => listener())
+    })
+    expect(document.documentElement).toHaveClass('light')
+    await user.click(screen.getByRole('button'))
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
   })
 })

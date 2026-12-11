@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { InstanceBrowser, InstanceMonitor } from '@dirigent/workflow-viewer'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useThemeStore } from '@/stores/themeStore'
+import { useResolvedTheme } from '@/hooks/useResolvedTheme'
 import { useWorkflowPaneStore } from '@/stores/workflowPaneStore'
 import { cn } from '@/lib/utils'
 import '@xyflow/react/dist/style.css'
@@ -14,7 +14,7 @@ interface WorkflowViewerPaneProps {
 
 export function WorkflowViewerPane({ apiBaseUrl = 'http://127.0.0.1:8081' }: WorkflowViewerPaneProps) {
   const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(null)
-  const theme = useThemeStore((state) => state.theme)
+  const theme = useResolvedTheme()
   const isExpanded = useWorkflowPaneStore((state) => state.isExpanded)
   const setExpanded = useWorkflowPaneStore((state) => state.setExpanded)
   const toggleExpanded = useWorkflowPaneStore((state) => state.toggleExpanded)

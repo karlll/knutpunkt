@@ -1,12 +1,15 @@
-import { useEffect, useRef, forwardRef, useImperativeHandle, useState } from 'react'
+import { useCallback, useEffect, useRef, forwardRef, useImperativeHandle, useState } from 'react'
 import { EditorView, basicSetup } from 'codemirror'
 import { markdown } from '@codemirror/lang-markdown'
-import { vim, Vim, getCM } from '@replit/codemirror-vim'
-import { oneDark } from '@codemirror/theme-one-dark'
+import { vim, Vim, getCM, type CodeMirror, type CodeMirrorV } from '@replit/codemirror-vim'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 
 type VimMode = 'NORMAL' | 'INSERT' | 'VISUAL' | 'VISUAL LINE' | 'VISUAL BLOCK' | 'REPLACE'
+
+function hasVimState(cm: CodeMirror | null): cm is CodeMirrorV {
+  return Boolean(cm?.state.vim)
+}
 
 interface MarkdownEditorProps {
   value: string
@@ -36,10 +39,11 @@ export const MarkdownEditor = forwardRef<MarkdownEditorRef, MarkdownEditorProps>
   const editorRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView | null>(null)
   const onChangeRef = useRef(onChange)
+  const valueRef = useRef(value)
   const [currentVimMode, setCurrentVimMode] = useState<VimMode>('NORMAL')
 
   // Helper function to get current VIM mode from editor state
-  const getVimMode = (): VimMode => {
+  const getVimMode = useCallback((): VimMode => {
     if (!viewRef.current || !vimMode) return 'NORMAL'
 
     const cm = getCM(viewRef.current)
@@ -54,10 +58,10 @@ export const MarkdownEditor = forwardRef<MarkdownEditorRef, MarkdownEditorProps>
       return 'VISUAL'
     }
     // Check for replace mode - codemirror-vim uses 'replace' property
-    if ((vimState as any).replace) return 'REPLACE'
+    if ('replace' in vimState && vimState.replace) return 'REPLACE'
 
     return 'NORMAL'
-  }
+  }, [vimMode])
 
   // Expose methods to parent via ref
   useImperativeHandle(ref, () => ({
@@ -66,14 +70,14 @@ export const MarkdownEditor = forwardRef<MarkdownEditorRef, MarkdownEditorProps>
     },
     isVimInsertMode: () => {
       if (!viewRef.current || !vimMode) return false
-      const vimState = (viewRef.current as any).cm?.state?.vim
+      const vimState = getCM(viewRef.current)?.state.vim
       return vimState?.insertMode ?? false
     },
     exitVimInsertMode: () => {
       if (!viewRef.current || !vimMode) return
       const cm = getCM(viewRef.current)
-      if (cm && cm.state.vim) {
-        Vim.exitInsertMode(cm as any)
+      if (hasVimState(cm)) {
+        Vim.exitInsertMode(cm)
         viewRef.current.focus()
       }
     },
@@ -87,16 +91,20 @@ export const MarkdownEditor = forwardRef<MarkdownEditorRef, MarkdownEditorProps>
       const cm = getCM(viewRef.current)
       if (cm && cm.state.vim) {
         // Send Escape to VIM to exit current mode
-        Vim.handleKey(cm as any, '<Esc>', 'user')
+        Vim.handleKey(cm, '<Esc>', 'user')
         viewRef.current.focus()
       }
     },
-  }), [vimMode])
+  }), [vimMode, getVimMode])
 
   // Keep onChange ref up to date
   useEffect(() => {
     onChangeRef.current = onChange
   }, [onChange])
+
+  useEffect(() => {
+    valueRef.current = value
+  }, [value])
 
   useEffect(() => {
     if (!editorRef.current) return
@@ -105,7 +113,21 @@ export const MarkdownEditor = forwardRef<MarkdownEditorRef, MarkdownEditorProps>
     const extensions = [
       basicSetup,
       markdown(),
-      oneDark,
+      EditorView.theme({
+        '&': { backgroundColor: 'var(--kp-code)', color: 'var(--kp-text)' },
+        '.cm-scroller': { fontFamily: 'var(--kp-font-mono)' },
+        '.cm-content span': { color: 'var(--kp-text)' },
+        '.cm-gutters': {
+          backgroundColor: 'var(--kp-code)',
+          color: 'var(--kp-muted)',
+          border: 'none',
+        },
+        '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'var(--kp-chip)' },
+        '.cm-cursor': { borderLeftColor: 'var(--kp-text)' },
+        '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': {
+          backgroundColor: 'var(--kp-accent-soft)',
+        },
+      }),
       EditorView.lineWrapping,
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
@@ -132,7 +154,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorRef, MarkdownEditorProps>
 
     // Create editor view
     const view = new EditorView({
-      doc: value,
+      doc: valueRef.current,
       extensions,
       parent: editorRef.current,
     })
@@ -144,7 +166,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorRef, MarkdownEditorProps>
       view.destroy()
       viewRef.current = null
     }
-  }, [vimMode, readOnly]) // Only recreate editor when vimMode or readOnly changes
+  }, [vimMode, readOnly, getVimMode])
 
   // Update editor content when value prop changes externally (but not from user typing)
   useEffect(() => {

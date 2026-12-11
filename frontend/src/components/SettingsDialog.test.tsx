@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@/test/test-utils'
 import { SettingsDialog } from './SettingsDialog'
 import * as useSettingsModule from '@/hooks/useSettings'
 import { api } from '@/lib/api'
+import { useThemeStore } from '@/stores/themeStore'
 
 vi.mock('@/lib/api', () => ({
   api: {
@@ -27,6 +28,7 @@ describe('SettingsDialog', () => {
   beforeEach(() => {
     localStorage.clear()
     vi.clearAllMocks()
+    useThemeStore.setState({ theme: 'light' })
 
     // Mock the useSettings hook
     vi.spyOn(useSettingsModule, 'useSettings').mockReturnValue([
@@ -53,6 +55,19 @@ describe('SettingsDialog', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.getByText('Settings')).toBeInTheDocument()
     expect(screen.getByText(/Configure your application preferences/i)).toBeInTheDocument()
+  })
+
+  it('saves the system appearance and discards a cancelled change', () => {
+    const { rerender } = render(<SettingsDialog open={true} onOpenChange={mockOnOpenChange} />)
+    fireEvent.change(screen.getByLabelText('Appearance'), { target: { value: 'system' } })
+    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }))
+    expect(useThemeStore.getState().theme).toBe('light')
+
+    rerender(<SettingsDialog open={false} onOpenChange={mockOnOpenChange} />)
+    rerender(<SettingsDialog open={true} onOpenChange={mockOnOpenChange} />)
+    fireEvent.change(screen.getByLabelText('Appearance'), { target: { value: 'system' } })
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/i }))
+    expect(useThemeStore.getState().theme).toBe('system')
   })
 
   it('does not render when closed', () => {

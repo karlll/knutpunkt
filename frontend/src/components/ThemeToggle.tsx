@@ -1,19 +1,13 @@
-import { useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Moon, Sun } from 'lucide-react'
 import { useThemeStore } from '@/stores/themeStore'
+import { useResolvedTheme } from '@/hooks/useResolvedTheme'
 
 export function ThemeToggle() {
-  const theme = useThemeStore((state) => state.theme)
+  const theme = useResolvedTheme()
   const toggleTheme = useThemeStore((state) => state.toggleTheme)
 
   const isDark = theme === 'dark'
-
-  useEffect(() => {
-    const root = window.document.documentElement
-    root.classList.remove('light', 'dark')
-    root.classList.add(theme)
-  }, [theme])
 
   return (
     <Button

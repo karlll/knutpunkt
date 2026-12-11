@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { useSettings, type AppSettings } from '@/hooks/useSettings'
 import { BackendSettingsDialog } from './BackendSettingsDialog'
 import { api } from '@/lib/api'
+import { useThemeStore, type Theme } from '@/stores/themeStore'
 
 interface SettingsDialogProps {
   open: boolean
@@ -26,6 +27,9 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   const [formData, setFormData] = useState<AppSettings>(settings)
   const [titleValue, setTitleValue] = useState('')
   const [backendSettingsOpen, setBackendSettingsOpen] = useState(false)
+  const theme = useThemeStore((state) => state.theme)
+  const setTheme = useThemeStore((state) => state.setTheme)
+  const [appearance, setAppearance] = useState<Theme>(theme)
   const queryClient = useQueryClient()
 
   const { data: backendSettings } = useQuery({
@@ -48,6 +52,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   useEffect(() => {
     if (open) {
       setFormData(settings)
+      setAppearance(theme)
       setTitleValue(backendTitle)
     }
     // Only re-initialize when dialog opens, not when backend data re-fetches
@@ -56,6 +61,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
 
   const handleSave = () => {
     updateSettings(formData)
+    setTheme(appearance)
     if (titleValue.trim() && titleValue !== backendTitle) {
       titleMutation.mutate(titleValue.trim())
     }
@@ -86,6 +92,24 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
           </DialogHeader>
 
           <div className="space-y-6 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="appearance">Appearance</Label>
+              <select
+                id="appearance"
+                value={appearance}
+                onChange={(event) => {
+                  const value = event.target.value
+                  if (value === 'system' || value === 'light' || value === 'dark') {
+                    setAppearance(value)
+                  }
+                }}
+                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="system">System</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </div>
             {/* Application Settings Section */}
             <div className="space-y-4">
               <div>
