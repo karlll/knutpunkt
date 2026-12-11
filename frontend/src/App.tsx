@@ -26,6 +26,7 @@ function AppContent() {
   const [terminalDialogOpen, setTerminalDialogOpen] = useState(false)
   const [createTaskDialogOpen, setCreateTaskDialogOpen] = useState(false)
   const [activeTab, setActiveTab] = useState('kanban')
+  const [taskFilter, setTaskFilter] = useState('')
   const setWorkflowExpanded = useWorkflowPaneStore((state) => state.setExpanded)
 
   // Fetch backend settings to check if terminal is enabled
@@ -71,6 +72,7 @@ function AppContent() {
         <KanbanBoard
           createDialogOpen={createTaskDialogOpen}
           onCreateDialogChange={setCreateTaskDialogOpen}
+          filter={taskFilter}
         />
       ),
       closable: false,
@@ -96,7 +98,7 @@ function AppContent() {
     }
 
     return [kanbanTab, ...pinnedSessionTabs]
-  }, [sessions, pinnedSessions, createTaskDialogOpen])
+  }, [sessions, pinnedSessions, createTaskDialogOpen, taskFilter])
 
   const handleTabClose = useCallback(
     (tabId: string) => {
@@ -118,6 +120,8 @@ function AppContent() {
       <Header
         title={appTitle}
         projectPath={projectPath}
+        filter={taskFilter}
+        onFilterChange={setTaskFilter}
         onCreateTask={() => {
           setActiveTab('kanban')
           setCreateTaskDialogOpen(true)

@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { TaskCard } from './TaskCard'
 import { ArchiveDialog } from './ArchiveDialog'
+import { matchesTaskFilter } from './taskFilter'
 import type { Task, TaskStatus } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Archive } from 'lucide-react'
@@ -14,6 +15,7 @@ interface KanbanColumnProps {
   tasks: Task[]
   title: string
   maxVisibleTasks?: number
+  filter?: string
 }
 
 const statusColors = {
@@ -22,17 +24,19 @@ const statusColors = {
   done: 'bg-[color-mix(in_srgb,var(--ctp-green)_15%,var(--background))] border-[color-mix(in_srgb,var(--ctp-green)_25%,var(--background))]',
 }
 
-export function KanbanColumn({ status, tasks, title, maxVisibleTasks }: KanbanColumnProps) {
+export function KanbanColumn({ status, tasks, title, maxVisibleTasks, filter = '' }: KanbanColumnProps) {
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false)
   const { setNodeRef, isOver } = useDroppable({
     id: status,
   })
 
   // Limit visible tasks if maxVisibleTasks is set
-  const visibleTasks = maxVisibleTasks ? tasks.slice(0, maxVisibleTasks) : tasks
-  const archivedTasks = maxVisibleTasks && tasks.length > maxVisibleTasks
+  const boardTasks = maxVisibleTasks ? tasks.slice(0, maxVisibleTasks) : tasks
+  const overflowTasks = maxVisibleTasks && tasks.length > maxVisibleTasks
     ? tasks.slice(maxVisibleTasks)
     : []
+  const visibleTasks = boardTasks.filter((task) => matchesTaskFilter(task, filter))
+  const archivedTasks = overflowTasks.filter((task) => matchesTaskFilter(task, filter))
   const hasArchivedTasks = archivedTasks.length > 0
 
   const taskIds = visibleTasks.map((task) => task.id)
@@ -44,7 +48,7 @@ export function KanbanColumn({ status, tasks, title, maxVisibleTasks }: KanbanCo
         <CardHeader>
           <CardTitle className="flex items-center justify-between text-sm font-medium">
             <span>{title}</span>
-            <span className="text-muted-foreground">({tasks.length})</span>
+            <span className="text-muted-foreground">({visibleTasks.length + archivedTasks.length})</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="flex-1 overflow-hidden flex flex-col">
@@ -60,9 +64,9 @@ export function KanbanColumn({ status, tasks, title, maxVisibleTasks }: KanbanCo
                 <TaskCard key={task.id} task={task} compact={status === 'done'} />
               ))}
             </SortableContext>
-            {tasks.length === 0 && (
+            {visibleTasks.length === 0 && (
               <div className="flex items-center justify-center h-32 text-sm text-muted-foreground">
-                No tasks
+                {filter.trim() ? 'No matching tasks on board' : 'No tasks'}
               </div>
             )}
           </div>

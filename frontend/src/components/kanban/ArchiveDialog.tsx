@@ -39,7 +39,8 @@ export function ArchiveDialog({ tasks, open, onOpenChange }: ArchiveDialogProps)
 
   // Calculate pagination
   const totalPages = Math.ceil(sortedTasks.length / TASKS_PER_PAGE)
-  const startIndex = (currentPage - 1) * TASKS_PER_PAGE
+  const page = Math.min(currentPage, Math.max(totalPages, 1))
+  const startIndex = (page - 1) * TASKS_PER_PAGE
   const endIndex = startIndex + TASKS_PER_PAGE
   const currentTasks = sortedTasks.slice(startIndex, endIndex)
 
@@ -66,14 +67,14 @@ export function ArchiveDialog({ tasks, open, onOpenChange }: ArchiveDialogProps)
   }
 
   const goToNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1)
+    if (page < totalPages) {
+      setCurrentPage(page + 1)
     }
   }
 
   const goToPreviousPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1)
+    if (page > 1) {
+      setCurrentPage(page - 1)
     }
   }
 
@@ -139,14 +140,14 @@ export function ArchiveDialog({ tasks, open, onOpenChange }: ArchiveDialogProps)
           {totalPages > 1 && (
             <div className="flex items-center justify-between border-t pt-4">
               <div className="text-sm text-muted-foreground">
-                Page {currentPage} of {totalPages} ({sortedTasks.length} total tasks)
+                Page {page} of {totalPages} ({sortedTasks.length} total tasks)
               </div>
               <div className="flex gap-2">
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={goToPreviousPage}
-                  disabled={currentPage === 1}
+                  disabled={page === 1}
                 >
                   <ChevronLeft className="h-4 w-4 mr-1" />
                   Previous
@@ -155,7 +156,7 @@ export function ArchiveDialog({ tasks, open, onOpenChange }: ArchiveDialogProps)
                   size="sm"
                   variant="outline"
                   onClick={goToNextPage}
-                  disabled={currentPage === totalPages}
+                  disabled={page === totalPages}
                 >
                   Next
                   <ChevronRight className="h-4 w-4 ml-1" />

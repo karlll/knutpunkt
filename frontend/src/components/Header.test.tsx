@@ -27,7 +27,7 @@ describe('Header', () => {
 
     await user.keyboard('/')
     expect(filter).toHaveFocus()
-    expect(filter).toHaveAttribute('readonly')
+    expect(filter).not.toHaveAttribute('readonly')
 
     const otherInput = screen.getByLabelText('Other input')
     await user.click(otherInput)

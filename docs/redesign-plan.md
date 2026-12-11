@@ -131,6 +131,16 @@ layout. The mark, wordmark, identity, actions, and theme colors follow the refer
 The board identity is deliberately not a switcher and has no chevron. Controls use
 40 px targets instead of the mockup's 36 px. On narrow screens the filter wraps onto a
 second row, action labels become icons, and the path is hidden; the workflow pane fits
-below the header. The filter is temporarily read-only and marked "Soon" until #3.
+below the header. The filter was temporarily read-only until #3.
 An enabled terminal adds an action not shown in the mockup. Board lanes and cards still
 use their existing layout, to be addressed by #4 and #5.
+
+## Stage 3 filtering
+
+The filter matches titles and categories case-insensitively and task numbers with or
+without `#`. Lane counts include matching archived tasks; the archive button and dialog
+show only matches from the original Done overflow, so filtering never promotes archived
+tasks onto the board. Drag previews use the complete ordered list without writing to the
+query cache; drops resolve positions against the latest full list, including hidden cards.
+Light and dark filtered-board captures retain the stage 2 header treatment; lane and card
+visual differences remain scheduled for #4 and #5.

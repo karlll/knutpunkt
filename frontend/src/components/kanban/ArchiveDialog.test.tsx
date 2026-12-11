@@ -206,6 +206,20 @@ describe('ArchiveDialog', () => {
     expect(screen.queryByText('#10')).not.toBeInTheDocument()
   })
 
+  it('keeps archive results visible when live changes remove the current page', async () => {
+    const user = userEvent.setup()
+    const tasks = Array.from({ length: 15 }, (_, i) =>
+      createMockTask({ id: String(i + 1), number: i + 1, title: `Task ${i + 1}` })
+    )
+    const { rerender } = render(<ArchiveDialog tasks={tasks} open onOpenChange={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: /next/i }))
+    expect(screen.getByText('#11')).toBeInTheDocument()
+
+    rerender(<ArchiveDialog tasks={tasks.slice(0, 5)} open onOpenChange={vi.fn()} />)
+    expect(screen.getByText('#1')).toBeInTheDocument()
+    expect(screen.queryByText('No archived tasks found')).not.toBeInTheDocument()
+  })
+
   it('navigates back to previous page', async () => {
     const user = userEvent.setup()
     const onOpenChange = vi.fn()

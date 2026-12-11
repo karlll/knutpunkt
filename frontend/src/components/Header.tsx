@@ -14,6 +14,8 @@ interface HeaderProps extends React.HTMLAttributes<HTMLElement> {
   onOpenWorkflow?: () => void
   onOpenTerminal?: () => void
   terminalEnabled?: boolean
+  filter?: string
+  onFilterChange?: (filter: string) => void
 }
 
 export function Header({
@@ -24,6 +26,8 @@ export function Header({
   onOpenWorkflow,
   onOpenTerminal,
   terminalEnabled = false,
+  filter = '',
+  onFilterChange,
   className,
   ...props
 }: HeaderProps) {
@@ -89,11 +93,9 @@ export function Header({
               className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none"
               placeholder="Filter by title, #id or tag"
               aria-label="Filter tasks"
-              readOnly
-              aria-describedby="filter-availability"
-              title="Task filtering is not available yet"
+              value={filter}
+              onChange={(event) => onFilterChange?.(event.target.value)}
             />
-            <span id="filter-availability" className="text-xs">Soon<span className="sr-only">: task filtering is not available yet.</span></span>
             <kbd className="rounded border border-border px-1 font-mono text-xs" aria-hidden="true">/</kbd>
           </label>
 

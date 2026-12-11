@@ -7,8 +7,8 @@ import { useTerminalStore } from '@/stores/terminalStore'
 import { useWorkflowPaneStore } from '@/stores/workflowPaneStore'
 
 vi.mock('@/components/kanban/KanbanBoard', () => ({
-  KanbanBoard: ({ createDialogOpen }: { createDialogOpen: boolean }) => (
-    <div>{createDialogOpen ? 'Create task dialog' : 'Board content'}</div>
+  KanbanBoard: ({ createDialogOpen, filter }: { createDialogOpen: boolean; filter: string }) => (
+    <div>{createDialogOpen ? 'Create task dialog' : 'Board content'}<span data-testid="board-filter">{filter}</span></div>
   ),
 }))
 vi.mock('@/components/terminal/Terminal', () => ({
@@ -45,6 +45,10 @@ it('keeps pinned terminal navigation while opening workflows and new tasks on th
 
   expect(await screen.findByRole('heading', { name: 'Project' })).toBeInTheDocument()
   expect(screen.getByLabelText('/projects/project')).toHaveAttribute('title', '/projects/project')
+  await user.type(screen.getByRole('textbox', { name: 'Filter tasks' }), 'docs')
+  expect(screen.getByTestId('board-filter')).toHaveTextContent('docs')
+  await user.clear(screen.getByRole('textbox', { name: 'Filter tasks' }))
+  expect(screen.getByTestId('board-filter')).toBeEmptyDOMElement()
   await user.click(await screen.findByRole('tab', { name: /Shell/ }))
   await user.click(screen.getByRole('button', { name: 'Workflows' }))
   expect(useWorkflowPaneStore.getState().isExpanded).toBe(true)

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import {
   DndContext,
   DragOverlay,
@@ -42,15 +42,13 @@ const dropAnimationConfig: DropAnimation = {
  * Extract the drag position from a dnd-kit event.
  * Returns null if the drop target is invalid.
  */
-function getPositionFromEvent(
+function getPositionFromTarget(
   tasks: Task[],
-  event: DragOverEvent | DragEndEvent,
+  overId: string | null,
 ): DragPosition | null {
-  const { over } = event
-  if (!over) return null
+  if (!overId) return null
 
   const validStatuses: TaskStatus[] = ['planned', 'ongoing', 'done']
-  const overId = String(over.id)
 
   // Check if hovering/dropping over a column (empty space)
   if (validStatuses.includes(overId as TaskStatus)) {
@@ -67,20 +65,25 @@ function getPositionFromEvent(
   const targetTask = tasks.find((t) => t.id === overId)
   if (!targetTask) return null
 
+  const column = tasks
+    .filter((task) => task.status === targetTask.status)
+    .sort((a, b) => a.order - b.order)
   return {
     targetStatus: targetTask.status,
-    targetOrder: targetTask.order,
+    targetOrder: column.findIndex((task) => task.id === overId) + 1,
   }
 }
 
 interface KanbanBoardProps {
   createDialogOpen?: boolean
   onCreateDialogChange?: (open: boolean) => void
+  filter?: string
 }
 
-export function KanbanBoard({ createDialogOpen = false, onCreateDialogChange }: KanbanBoardProps) {
-  const [activeTask, setActiveTask] = useState<Task | null>(null)
-  const [originalTask, setOriginalTask] = useState<Task | null>(null)
+export function KanbanBoard({ createDialogOpen = false, onCreateDialogChange, filter = '' }: KanbanBoardProps) {
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const [dragTarget, setDragTarget] = useState<string | null>(null)
+  const dragTargetRef = useRef<string | null>(null)
   const queryClient = useQueryClient()
   const [settings] = useSettings()
 
@@ -108,27 +111,31 @@ export function KanbanBoard({ createDialogOpen = false, onCreateDialogChange }: 
       id,
       newOrder,
       newStatus,
-      clientMutationId
+      clientMutationId,
     }: {
       id: string
       newOrder: number
       newStatus?: TaskStatus
       clientMutationId: string
+      position: DragPosition
     }) => {
       // Track this mutation to skip the SSE event when it arrives
       trackMutation(clientMutationId)
       return api.tasks.updateOrder(id, newOrder, newStatus, clientMutationId)
     },
-    onMutate: async () => {
+    onMutate: async ({ id, position }) => {
       // Cancel any outgoing refetches to prevent race conditions
       await queryClient.cancelQueries({ queryKey: ['tasks'] })
       // Snapshot previous state for rollback on error
       const previousTasks = queryClient.getQueryData<Task[]>(['tasks'])
-      return { previousTasks }
+      const optimisticTasks = previousTasks
+        ? queryClient.setQueryData(['tasks'], applyDragResult(previousTasks, id, position))
+        : undefined
+      return { previousTasks, optimisticTasks }
     },
     onError: (_err, _variables, context) => {
       // Rollback on error
-      if (context?.previousTasks) {
+      if (context?.previousTasks && queryClient.getQueryData(['tasks']) === context.optimisticTasks) {
         queryClient.setQueryData(['tasks'], context.previousTasks)
       }
     },
@@ -138,95 +145,63 @@ export function KanbanBoard({ createDialogOpen = false, onCreateDialogChange }: 
     },
   })
 
-  // Group tasks by status and sort by order
+  const activeTask = tasks.find((task) => task.id === activeId) ?? null
+  const previewTasks = useMemo(
+    () => activeId && dragTarget
+      ? applyDragResult(tasks, activeId, getPositionFromTarget(tasks, dragTarget))
+      : tasks,
+    [tasks, activeId, dragTarget]
+  )
+
+  // Group the complete preview by status before applying the display filter.
   const tasksByStatus = useMemo(() => {
     return {
-      planned: tasks
+      planned: previewTasks
         .filter((task) => task.status === 'planned')
         .sort((a, b) => a.order - b.order),
-      ongoing: tasks
+      ongoing: previewTasks
         .filter((task) => task.status === 'ongoing')
         .sort((a, b) => a.order - b.order),
-      done: tasks
+      done: previewTasks
         .filter((task) => task.status === 'done')
         .sort((a, b) => a.order - b.order),
     }
-  }, [tasks])
+  }, [previewTasks])
 
   const handleDragStart = (event: DragStartEvent) => {
-    const task = tasks.find((t) => t.id === event.active.id)
-    if (task) {
-      setActiveTask(task)
-      // Store the original task state before any drag operations
-      setOriginalTask({ ...task })
-    }
+    setActiveId(String(event.active.id))
+    dragTargetRef.current = null
+    setDragTarget(null)
   }
 
   const handleDragOver = (event: DragOverEvent) => {
-    // Get current cache state (which may have been updated by previous onDragOver calls)
-    const currentTasks = queryClient.getQueryData<Task[]>(['tasks']) ?? tasks
-
-    // Calculate the position from the event
-    const position = getPositionFromEvent(currentTasks, event)
-    if (!position) return
-
-    // Apply the drag result to get preview
-    const activeId = String(event.active.id)
-    const previewTasks = applyDragResult(currentTasks, activeId, position)
-
-    // Only update cache if something changed
-    if (previewTasks !== currentTasks) {
-      queryClient.setQueryData(['tasks'], previewTasks)
-    }
+    const target = event.over ? String(event.over.id) : null
+    if (target === String(event.active.id)) return
+    dragTargetRef.current = target
+    setDragTarget(target)
   }
 
   const handleDragEnd = (event: DragEndEvent) => {
-    // Get current cache state
+    const target = event.over ? String(event.over.id) : null
+    const resolvedTarget = target === String(event.active.id) ? dragTargetRef.current : target
     const currentTasks = queryClient.getQueryData<Task[]>(['tasks']) ?? tasks
-
-    // Calculate the final position from the event
-    const position = getPositionFromEvent(currentTasks, event)
+    const position = getPositionFromTarget(currentTasks, resolvedTarget)
     const activeId = String(event.active.id)
-
-    // Apply the drag result to get the final order
     const newTasks = applyDragResult(currentTasks, activeId, position)
-
-    // Find the task's new position and status
     const movedTask = newTasks.find((t) => t.id === activeId)
 
-    // Clear active task state
-    setActiveTask(null)
+    setActiveId(null)
+    setDragTarget(null)
+    dragTargetRef.current = null
 
-    // Check if the task actually moved by comparing with original state
-    if (!originalTask || !movedTask) {
-      setOriginalTask(null)
-      return
-    }
+    if (!position || newTasks === currentTasks || !movedTask) return
 
-    const taskMoved =
-      originalTask.status !== movedTask.status ||
-      originalTask.order !== movedTask.order
-
-    // Clear original task
-    setOriginalTask(null)
-
-    // If nothing changed, no need to persist
-    if (!taskMoved) {
-      return
-    }
-
-    // Apply optimistic update
-    queryClient.setQueryData(['tasks'], newTasks)
-
-    // Generate clientMutationId for deduplication
-    const clientMutationId = crypto.randomUUID()
-
-    // Persist to backend
     updateTaskOrderMutation.mutate({
       id: activeId,
       newOrder: movedTask.order,
       newStatus: movedTask.status,
-      clientMutationId,
+      clientMutationId: crypto.randomUUID(),
+      position,
     })
   }
 
@@ -245,6 +220,11 @@ export function KanbanBoard({ createDialogOpen = false, onCreateDialogChange }: 
           onDragStart={handleDragStart}
           onDragOver={handleDragOver}
           onDragEnd={handleDragEnd}
+          onDragCancel={() => {
+            setActiveId(null)
+            setDragTarget(null)
+            dragTargetRef.current = null
+          }}
         >
           <div className="flex gap-6 h-full overflow-x-auto pb-4">
             {/* Kanban columns */}
@@ -255,6 +235,7 @@ export function KanbanBoard({ createDialogOpen = false, onCreateDialogChange }: 
                   status={column.status}
                   title={column.title}
                   tasks={tasksByStatus[column.status]}
+                  filter={filter}
                   maxVisibleTasks={column.status === 'done' ? settings.maxDoneTasksVisible : undefined}
                 />
               ))}
