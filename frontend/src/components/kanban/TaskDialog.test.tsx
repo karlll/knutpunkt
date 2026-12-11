@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { TaskDialog } from './TaskDialog'
@@ -7,14 +7,12 @@ import { TaskEventsProvider } from '@/contexts/TaskEventsContext'
 import type { Task } from '@/lib/api'
 import * as api from '@/lib/api'
 
-const createWrapper = () => {
-  const queryClient = new QueryClient({
+const createWrapper = (queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
       mutations: { retry: false },
     },
-  })
-
+  })) => {
   return ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>
       <TaskEventsProvider enabled={false}>
@@ -47,8 +45,7 @@ describe('TaskDialog', () => {
       { wrapper: createWrapper() }
     )
 
-    expect(screen.getByText('Create New Task')).toBeInTheDocument()
-    expect(screen.getByText('Fill in the details for your new task.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'New task' })).toBeInTheDocument()
   })
 
   it('renders edit mode dialog', () => {
@@ -59,8 +56,7 @@ describe('TaskDialog', () => {
       { wrapper: createWrapper() }
     )
 
-    expect(screen.getByText('Edit Task')).toBeInTheDocument()
-    expect(screen.getByText('Make changes to the task details below.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Edit task' })).toBeInTheDocument()
   })
 
   it('keeps delete confirmation open with a retry when deletion fails', async () => {
@@ -68,7 +64,7 @@ describe('TaskDialog', () => {
     const deleteTask = vi.spyOn(api.api.tasks, 'delete').mockRejectedValue(new Error('offline'))
     const onOpenChange = vi.fn()
     render(<TaskDialog mode="edit" task={mockTask} open onOpenChange={onOpenChange} />, { wrapper: createWrapper() })
-    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await user.click(screen.getByRole('button', { name: 'Delete task' }))
     const confirmation = screen.getByRole('alertdialog')
     expect(deleteTask).not.toHaveBeenCalled()
     await user.click(within(confirmation).getByRole('button', { name: 'Delete' }))
@@ -113,7 +109,7 @@ describe('TaskDialog', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
-  it('shows collapsible metadata section', () => {
+  it('shows metadata without expanding a section', () => {
     const onOpenChange = vi.fn()
 
     render(
@@ -121,12 +117,12 @@ describe('TaskDialog', () => {
       { wrapper: createWrapper() }
     )
 
-    expect(
-      screen.getByText('Task Details (Status, Priority, Assignees, Categories)')
-    ).toBeInTheDocument()
+    const metadata = screen.getByRole('complementary', { name: 'Task metadata' })
+    expect(within(metadata).getByText('Assignees')).toBeInTheDocument()
+    expect(within(metadata).getByText('Categories')).toBeInTheDocument()
   })
 
-  it('has collapsible metadata section that can be toggled', () => {
+  it('shows status and priority controls', () => {
     const onOpenChange = vi.fn()
 
     render(
@@ -134,13 +130,8 @@ describe('TaskDialog', () => {
       { wrapper: createWrapper() }
     )
 
-    // The collapsible trigger button exists
-    const trigger = screen.getByText('Task Details (Status, Priority, Assignees, Categories)')
-    expect(trigger).toBeInTheDocument()
-
-    // The collapsible is implemented (chevron icon present)
-    const chevronIcon = trigger.parentElement?.querySelector('svg')
-    expect(chevronIcon).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Status' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Medium' })).toBeChecked()
   })
 
   it('renders title and description fields', () => {
@@ -154,6 +145,25 @@ describe('TaskDialog', () => {
     expect(screen.getByLabelText(/title/i)).toBeInTheDocument()
     // Description label exists (MarkdownEditor may not render fully in jsdom)
     expect(screen.getByText('Description')).toBeInTheDocument()
+  })
+
+  it('focuses the title and renders safe Markdown preview without losing the source', async () => {
+    const user = userEvent.setup()
+    const description = '# Preview heading\n\n**Important**\n\n- [x] Finished\n\n[unsafe](javascript:alert(1))\n\n<script>alert(1)</script>'
+    const { container } = render(
+      <TaskDialog mode="edit" task={{ ...mockTask, description }} open onOpenChange={vi.fn()} />,
+      { wrapper: createWrapper() }
+    )
+    expect(screen.getByLabelText('Title')).toHaveFocus()
+    await user.click(screen.getByRole('tab', { name: 'Preview' }))
+    expect(screen.getByRole('heading', { name: 'Preview heading' })).toBeInTheDocument()
+    expect(within(screen.getByRole('tabpanel', { name: 'Preview' })).getByText('Important').tagName).toBe('STRONG')
+    expect(screen.getByRole('checkbox', { checked: true })).toBeDisabled()
+    expect(within(screen.getByRole('tabpanel', { name: 'Preview' })).getByText('unsafe')).not.toHaveAttribute('href', 'javascript:alert(1)')
+    expect(container.querySelector('.kp-editor-preview script')).not.toBeInTheDocument()
+    await user.keyboard('{ArrowLeft}')
+    expect(screen.getByRole('tab', { name: 'Markdown' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('textbox', { name: 'Description' })).toHaveTextContent('Preview heading')
   })
 
   it('renders submit and cancel buttons', () => {
@@ -184,17 +194,12 @@ describe('TaskDialog', () => {
   })
 
   it('displays assignees when in edit mode', async () => {
-    const user = userEvent.setup()
     const onOpenChange = vi.fn()
 
     render(
       <TaskDialog mode="edit" task={mockTask} open={true} onOpenChange={onOpenChange} />,
       { wrapper: createWrapper() }
     )
-
-    // Expand metadata section
-    const trigger = screen.getByText('Task Details (Status, Priority, Assignees, Categories)')
-    await user.click(trigger)
 
     await waitFor(() => {
       expect(screen.getByText('alice')).toBeInTheDocument()
@@ -202,17 +207,12 @@ describe('TaskDialog', () => {
   })
 
   it('displays categories when in edit mode', async () => {
-    const user = userEvent.setup()
     const onOpenChange = vi.fn()
 
     render(
       <TaskDialog mode="edit" task={mockTask} open={true} onOpenChange={onOpenChange} />,
       { wrapper: createWrapper() }
     )
-
-    // Expand metadata section
-    const trigger = screen.getByText('Task Details (Status, Priority, Assignees, Categories)')
-    await user.click(trigger)
 
     await waitFor(() => {
       expect(screen.getByText('frontend')).toBeInTheDocument()
@@ -252,8 +252,7 @@ describe('TaskDialog', () => {
       { wrapper: createWrapper() }
     )
 
-    expect(screen.getByText('View Task')).toBeInTheDocument()
-    expect(screen.getByText('Viewing task details.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'View task' })).toBeInTheDocument()
   })
 
   it('disables title input in read-only mode', () => {
@@ -284,34 +283,24 @@ describe('TaskDialog', () => {
   })
 
   it('hides add assignee input in read-only mode', async () => {
-    const user = userEvent.setup()
     const onOpenChange = vi.fn()
 
     render(
       <TaskDialog mode="edit" task={mockTask} open={true} onOpenChange={onOpenChange} readOnly={true} />,
       { wrapper: createWrapper() }
     )
-
-    // Expand metadata section
-    const trigger = screen.getByText('Task Details (Status, Priority, Assignees, Categories)')
-    await user.click(trigger)
 
     // Should not show the add assignee input
     expect(screen.queryByPlaceholderText('Add assignee...')).not.toBeInTheDocument()
   })
 
   it('hides add category input in read-only mode', async () => {
-    const user = userEvent.setup()
     const onOpenChange = vi.fn()
 
     render(
       <TaskDialog mode="edit" task={mockTask} open={true} onOpenChange={onOpenChange} readOnly={true} />,
       { wrapper: createWrapper() }
     )
-
-    // Expand metadata section
-    const trigger = screen.getByText('Task Details (Status, Priority, Assignees, Categories)')
-    await user.click(trigger)
 
     // Should not show the add category input
     expect(screen.queryByPlaceholderText('Add category...')).not.toBeInTheDocument()
@@ -327,7 +316,8 @@ describe('TaskDialog', () => {
 
     // In read-only mode, assignees should be displayed
     // We just verify the component renders without errors
-    expect(screen.getByText('View Task')).toBeInTheDocument()
+    expect(screen.getByText('alice')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove alice from Assignees' })).not.toBeInTheDocument()
   })
 
   it('displays categories without remove button in read-only mode', () => {
@@ -340,10 +330,20 @@ describe('TaskDialog', () => {
 
     // In read-only mode, categories should be displayed
     // We just verify the component renders without errors
-    expect(screen.getByText('View Task')).toBeInTheDocument()
+    expect(screen.getByText('frontend')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove frontend from Categories' })).not.toBeInTheDocument()
   })
 
   describe('unsaved changes detection', () => {
+    it('protects an unsubmitted metadata draft when closing', async () => {
+      const user = userEvent.setup()
+      render(<TaskDialog mode="edit" task={mockTask} open onOpenChange={vi.fn()} />, { wrapper: createWrapper() })
+      await user.click(screen.getByRole('button', { name: 'Assign' }))
+      await user.type(screen.getByRole('textbox', { name: 'Add assignee' }), 'new person')
+      await user.click(screen.getByRole('button', { name: 'Cancel' }))
+      expect(screen.getByRole('alertdialog')).toHaveTextContent('Unsaved Changes')
+    })
+
     it('allows closing without confirmation when no changes made', async () => {
       const user = userEvent.setup()
       const onOpenChange = vi.fn()
@@ -422,7 +422,7 @@ describe('TaskDialog', () => {
         expect(screen.queryByText('Unsaved Changes')).not.toBeInTheDocument()
       })
       expect(onOpenChange).not.toHaveBeenCalledWith(false)
-      expect(screen.getByText('Create New Task')).toBeInTheDocument()
+      expect(screen.getByText('New task')).toBeInTheDocument()
     })
 
     it('closes when clicking Close Anyway in confirmation dialog', async () => {
@@ -526,6 +526,68 @@ describe('TaskDialog', () => {
 
     afterEach(() => {
       vi.restoreAllMocks()
+    })
+
+    it('creates only once when Meta+Enter is repeated during a pending save', async () => {
+      let finishSave: (task: Task) => void = () => {}
+      vi.mocked(api.api.tasks.create).mockImplementationOnce(() => new Promise((resolve) => { finishSave = resolve }))
+      const user = userEvent.setup()
+      const onOpenChange = vi.fn()
+      render(<TaskDialog mode="create" open onOpenChange={onOpenChange} />, { wrapper: createWrapper() })
+      await user.keyboard('{Meta>}{Enter}{Enter}{/Meta}')
+      await waitFor(() => expect(api.api.tasks.create).toHaveBeenCalledTimes(1))
+      await act(async () => finishSave(mockTask))
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
+    })
+
+    it('does not save from the shortcut in read-only mode', async () => {
+      const user = userEvent.setup()
+      render(<TaskDialog mode="edit" task={mockTask} open readOnly onOpenChange={vi.fn()} />, { wrapper: createWrapper() })
+      await user.keyboard('{Control>}{Enter}{/Control}')
+      expect(api.api.tasks.update).not.toHaveBeenCalled()
+    })
+
+    it('saves edited metadata, including a pending draft, using Ctrl+Enter', async () => {
+      const user = userEvent.setup()
+      const onOpenChange = vi.fn()
+      render(<TaskDialog mode="edit" task={mockTask} open onOpenChange={onOpenChange} />, { wrapper: createWrapper() })
+      await user.click(screen.getByRole('button', { name: 'Remove alice from Assignees' }))
+      await user.click(screen.getByRole('button', { name: 'Remove frontend from Categories' }))
+      await user.click(screen.getByRole('button', { name: 'Assign' }))
+      await user.type(screen.getByRole('textbox', { name: 'Add assignee' }), 'carol{Enter}')
+      await user.click(screen.getByRole('button', { name: 'Add' }))
+      await user.type(screen.getByRole('textbox', { name: 'Add category' }), 'docs')
+      await user.click(screen.getByRole('radio', { name: 'High' }))
+      await user.keyboard('{Control>}{Enter}{/Control}')
+      await waitFor(() => expect(api.api.tasks.update).toHaveBeenCalledWith(
+        mockTask.id,
+        expect.objectContaining({ assignees: ['carol'], categories: ['docs'], priority: 'high' }),
+        expect.any(String)
+      ))
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
+    })
+
+    it('shows save failure without losing edits or overwriting live cache updates', async () => {
+      let rejectSave: (reason: Error) => void = () => {}
+      vi.mocked(api.api.tasks.update).mockImplementationOnce(() => new Promise((_, reject) => { rejectSave = reject }))
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+      queryClient.setQueryData(['tasks'], [mockTask])
+      const user = userEvent.setup()
+      const onOpenChange = vi.fn()
+      render(<TaskDialog mode="edit" task={mockTask} open onOpenChange={onOpenChange} />, { wrapper: createWrapper(queryClient) })
+      await user.clear(screen.getByLabelText('Title'))
+      await user.type(screen.getByLabelText('Title'), 'Unsaved title')
+      await user.click(screen.getByRole('button', { name: 'Save changes' }))
+      await waitFor(() => expect(api.api.tasks.update).toHaveBeenCalledTimes(1))
+      const liveTask = { ...mockTask, title: 'Updated elsewhere' }
+      act(() => queryClient.setQueryData(['tasks'], [liveTask]))
+      await act(async () => rejectSave(new Error('offline')))
+      expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save")
+      expect(screen.getByLabelText('Title')).toHaveValue('Unsaved title')
+      expect(queryClient.getQueryData(['tasks'])).toEqual([liveTask])
+      expect(onOpenChange).not.toHaveBeenCalled()
+      await user.click(screen.getByRole('button', { name: 'Save changes' }))
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
     })
 
     it('creates a task when Create Task button is clicked', async () => {

@@ -346,7 +346,7 @@ describe('KanbanBoard', () => {
       const user = userEvent.setup()
       renderWithQueryClient(<KanbanBoard />)
       await user.click(await screen.findByRole('button', { name: `Add task to ${lane}` }))
-      await user.click(screen.getByRole('button', { name: 'Create Task' }))
+      await user.click(screen.getByRole('button', { name: 'Create task' }))
       await waitFor(() => expect(api.tasks.create).toHaveBeenCalledWith(
         expect.objectContaining({ status }), expect.any(String)
       ))
@@ -355,7 +355,7 @@ describe('KanbanBoard', () => {
     it('defaults the header create dialog to planned', async () => {
       const user = userEvent.setup()
       renderWithQueryClient(<KanbanBoard createDialogOpen onCreateDialogChange={vi.fn()} />)
-      await user.click(await screen.findByRole('button', { name: 'Create Task' }))
+      await user.click(await screen.findByRole('button', { name: 'Create task' }))
       await waitFor(() => expect(api.tasks.create).toHaveBeenCalledWith(
         expect.objectContaining({ status: 'planned' }), expect.any(String)
       ))
@@ -405,17 +405,27 @@ describe('KanbanBoard', () => {
       renderWithQueryClient(<KanbanBoard createDialogOpen={true} onCreateDialogChange={onCreateDialogChange} />)
 
       await waitFor(() => {
-        expect(screen.getByText('Planned')).toBeInTheDocument()
+        expect(screen.getByText('Planned', { selector: 'h2' })).toBeInTheDocument()
       })
 
       await waitFor(() => {
-        expect(screen.getByText('Create New Task')).toBeInTheDocument()
+        expect(screen.getByText('New task')).toBeInTheDocument()
       })
 
       // Press 'n' while dialog is already open
       await user.keyboard('n')
 
       // onCreateDialogChange should not be called because shortcuts are disabled when dialog is open
+      expect(onCreateDialogChange).not.toHaveBeenCalled()
+    })
+
+    it('does not open create while a task editor button has focus', async () => {
+      const user = userEvent.setup()
+      const onCreateDialogChange = vi.fn()
+      renderWithQueryClient(<KanbanBoard onCreateDialogChange={onCreateDialogChange} />)
+      await user.click(await screen.findByRole('button', { name: /Open task #1/ }))
+      await user.click(screen.getByRole('tab', { name: 'Preview' }))
+      await user.keyboard('n')
       expect(onCreateDialogChange).not.toHaveBeenCalled()
     })
 
@@ -427,11 +437,11 @@ describe('KanbanBoard', () => {
       )
 
       await waitFor(() => {
-        expect(screen.getByText('Planned')).toBeInTheDocument()
+        expect(screen.getByText('Planned', { selector: 'h2' })).toBeInTheDocument()
       })
 
       await waitFor(() => {
-        expect(screen.getByText('Create New Task')).toBeInTheDocument()
+        expect(screen.getByText('New task')).toBeInTheDocument()
       })
 
       // Find the title input and type 'n'

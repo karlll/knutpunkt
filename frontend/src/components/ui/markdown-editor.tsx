@@ -18,6 +18,7 @@ interface MarkdownEditorProps {
   readOnly?: boolean
   className?: string
   id?: string
+  hidden?: boolean
 }
 
 export interface MarkdownEditorRef {
@@ -35,6 +36,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorRef, MarkdownEditorProps>
   readOnly = false,
   className,
   id,
+  hidden = false,
 }, ref) => {
   const editorRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView | null>(null)
@@ -129,6 +131,11 @@ export const MarkdownEditor = forwardRef<MarkdownEditorRef, MarkdownEditorProps>
         },
       }),
       EditorView.lineWrapping,
+      EditorView.contentAttributes.of({
+        ...(id ? { id } : {}),
+        'aria-label': 'Description',
+        ...(readOnly ? { 'aria-readonly': 'true' } : {}),
+      }),
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
           const newValue = update.state.doc.toString()
@@ -166,7 +173,11 @@ export const MarkdownEditor = forwardRef<MarkdownEditorRef, MarkdownEditorProps>
       view.destroy()
       viewRef.current = null
     }
-  }, [vimMode, readOnly, getVimMode])
+  }, [vimMode, readOnly, getVimMode, id])
+
+  useEffect(() => {
+    if (!hidden) viewRef.current?.requestMeasure()
+  }, [hidden])
 
   // Update editor content when value prop changes externally (but not from user typing)
   useEffect(() => {
@@ -185,9 +196,8 @@ export const MarkdownEditor = forwardRef<MarkdownEditorRef, MarkdownEditorProps>
   }, [value])
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-1" hidden={hidden}>
       <div
-        id={id}
         className={cn(
           'rounded-md border border-input overflow-hidden',
           '[&_.cm-editor]:outline-none',

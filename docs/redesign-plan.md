@@ -177,3 +177,16 @@ does not undo concurrent task events. A retry resolves the original destination 
 the latest task order; if the destination card has left its lane, the user must choose
 a new destination. A successful move whose refresh fails is reported separately and
 retries the refresh rather than repeating the move.
+
+## Task #6 editor comparison
+
+Compared the editor at 1440 × 900 in light and dark with
+`screens/edit-task-{light,dark}.png`, and checked 360 × 740 and 900 × 480 layouts.
+The dialog, editor and metadata follow the reference; on narrow screens metadata moves
+below the editor and the body scrolls independently of the footer. The captures use
+different task data and show the actual board behind the scrim.
+
+The existing CodeMirror fold controls and optional Vim indicator remain visible. Populated
+assignees, category entry and read-only archive access extend the unmocked states.
+Controls are enlarged where practical for touch, so chips and actions may occupy more
+space than in the mockup. Deletion retains the approved confirmation without Undo.
