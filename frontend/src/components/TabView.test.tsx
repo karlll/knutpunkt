@@ -78,6 +78,27 @@ describe('TabView', () => {
   })
 
   describe('tab switching', () => {
+    it('closes a pinned tab with the keyboard without nesting buttons', async () => {
+      const user = userEvent.setup()
+      const onTabChange = vi.fn()
+      const onTabClose = vi.fn()
+      render(
+        <TabView
+          tabs={[multipleTabs[0], { ...multipleTabs[1], closable: true }]}
+          onTabChange={onTabChange}
+          onTabClose={onTabClose}
+        />
+      )
+
+      await user.click(screen.getByRole('tab', { name: 'Tab 2' }))
+      const close = screen.getByRole('button', { name: 'Close Tab 2' })
+      expect(close.closest('[role="tab"]')).toBeNull()
+      close.focus()
+      await user.keyboard('{Enter}')
+      expect(onTabClose).toHaveBeenCalledWith('tab2')
+      expect(onTabChange).toHaveBeenLastCalledWith('tab1')
+    })
+
     it('switches content when clicking different tab', async () => {
       const user = userEvent.setup()
       render(<TabView tabs={multipleTabs} />)

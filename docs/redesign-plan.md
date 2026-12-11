@@ -123,3 +123,14 @@ layouts. These are covered by tasks #2, #4, #5, #6 and #8. The workflow panel wa
 in the mock-API capture and showed a connection error because the separate workflow
 service was not running; its visual integration is covered by #9. The Markdown editor
 now follows the active palette but its complete reference styling belongs to #6.
+
+## Stage 2 visual comparison
+
+Compared the header with both board references at 1440 × 900 and checked a 360 px
+layout. The mark, wordmark, identity, actions, and theme colors follow the reference.
+The board identity is deliberately not a switcher and has no chevron. Controls use
+40 px targets instead of the mockup's 36 px. On narrow screens the filter wraps onto a
+second row, action labels become icons, and the path is hidden; the workflow pane fits
+below the header. The filter is temporarily read-only and marked "Soon" until #3.
+An enabled terminal adds an action not shown in the mockup. Board lanes and cards still
+use their existing layout, to be addressed by #4 and #5.

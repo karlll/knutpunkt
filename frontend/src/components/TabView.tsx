@@ -78,24 +78,25 @@ export function TabView({ tabs, activeTab: controlledActiveTab, defaultActiveTab
     >
       <TabsList className="w-full rounded-none border-b bg-background h-12 justify-start px-4">
         {tabs.map((tab) => (
-          <TabsTrigger
-            key={tab.id}
-            value={tab.id}
-            className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none relative pr-8"
-          >
-            <span>{tab.label}</span>
+          <div key={tab.id} className="relative">
+            <TabsTrigger
+              value={tab.id}
+              className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none pr-8"
+            >
+              <span>{tab.label}</span>
+            </TabsTrigger>
             {tab.closable && (
               <Button
                 variant="ghost"
                 size="icon"
-                className="absolute right-0 h-6 w-6 p-0 hover:bg-muted"
+                className="absolute right-0 top-1/2 -translate-y-1/2 h-6 w-6 p-0 hover:bg-muted"
                 onClick={(e) => handleTabClose(tab.id, e)}
                 aria-label={`Close ${tab.label}`}
               >
                 <X className="h-3 w-3" />
               </Button>
             )}
-          </TabsTrigger>
+          </div>
         ))}
       </TabsList>
 

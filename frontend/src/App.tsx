@@ -9,6 +9,7 @@ import { Header } from '@/components/Header'
 import { useTerminalStore } from '@/stores/terminalStore'
 import { api } from '@/lib/api'
 import { useApplyTheme } from '@/hooks/useResolvedTheme'
+import { useWorkflowPaneStore } from '@/stores/workflowPaneStore'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -25,6 +26,7 @@ function AppContent() {
   const [terminalDialogOpen, setTerminalDialogOpen] = useState(false)
   const [createTaskDialogOpen, setCreateTaskDialogOpen] = useState(false)
   const [activeTab, setActiveTab] = useState('kanban')
+  const setWorkflowExpanded = useWorkflowPaneStore((state) => state.setExpanded)
 
   // Fetch backend settings to check if terminal is enabled
   const { data: backendSettings } = useQuery({
@@ -46,6 +48,8 @@ function AppContent() {
     backendSettings?.settings.find((s) => s.key === 'terminal.enabled')?.value === 'true'
   const appTitle =
     backendSettings?.settings.find((s) => s.key === 'title')?.value || 'Knutpunkt'
+  const projectPath =
+    backendSettings?.settings.find((s) => s.key === 'project.path')?.value
 
   // Update document title when app title changes
   useEffect(() => {
@@ -113,7 +117,15 @@ function AppContent() {
     <div className="h-screen flex flex-col">
       <Header
         title={appTitle}
-        onCreateTask={() => setCreateTaskDialogOpen(true)}
+        projectPath={projectPath}
+        onCreateTask={() => {
+          setActiveTab('kanban')
+          setCreateTaskDialogOpen(true)
+        }}
+        onOpenWorkflow={() => {
+          setActiveTab('kanban')
+          setWorkflowExpanded(true)
+        }}
         onOpenTerminal={() => setTerminalDialogOpen(true)}
         terminalEnabled={terminalEnabled}
       />

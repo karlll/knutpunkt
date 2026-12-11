@@ -7,6 +7,7 @@ import { useWorkflowPaneStore } from '@/stores/workflowPaneStore'
 import { cn } from '@/lib/utils'
 import '@xyflow/react/dist/style.css'
 import '@dirigent/workflow-viewer/dist/index.css'
+import './WorkflowViewerPane.css'
 
 interface WorkflowViewerPaneProps {
   apiBaseUrl?: string
@@ -46,9 +47,8 @@ export function WorkflowViewerPane({ apiBaseUrl = 'http://127.0.0.1:8081' }: Wor
   return (
     <div
       className={cn(
-        'fixed top-16 right-0 h-[calc(100vh-4rem)] z-40',
+        'kp-workflow-pane absolute top-0 right-0 h-full z-40',
         'flex flex-col border-l bg-background shadow-2xl',
-        'w-1/2',
         'transition-transform duration-300 ease-in-out',
         isExpanded ? 'translate-x-0' : 'translate-x-full'
       )}

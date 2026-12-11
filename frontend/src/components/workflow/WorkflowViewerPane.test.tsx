@@ -179,9 +179,8 @@ describe('Collapsible behavior', () => {
 
   it('renders in expanded state by default', () => {
     render(<WorkflowViewerPane />)
-    // Get the outer container (goes up 3 levels now with fixed positioning)
     const pane = screen.getByTestId('instance-browser').parentElement?.parentElement?.parentElement
-    expect(pane).toHaveClass('fixed')
+    expect(pane).toHaveClass('absolute')
     expect(pane).toHaveClass('translate-x-0')
   })
 
@@ -202,10 +201,9 @@ describe('Collapsible behavior', () => {
 
   it('applies correct CSS classes when expanded', () => {
     render(<WorkflowViewerPane />)
-    // Get the outer container (goes up 3 levels now with fixed positioning)
     const pane = screen.getByTestId('instance-browser').parentElement?.parentElement?.parentElement
 
-    expect(pane).toHaveClass('fixed')
+    expect(pane).toHaveClass('absolute')
     expect(pane).toHaveClass('right-0')
     expect(pane).toHaveClass('translate-x-0')
     expect(pane).toHaveClass('transition-transform')
@@ -215,10 +213,9 @@ describe('Collapsible behavior', () => {
     mockStoreState.isExpanded = false
 
     render(<WorkflowViewerPane />)
-    // Get the outer container (goes up 3 levels now with fixed positioning)
     const pane = screen.getByTestId('instance-browser').parentElement?.parentElement?.parentElement
 
-    expect(pane).toHaveClass('fixed')
+    expect(pane).toHaveClass('absolute')
     expect(pane).toHaveClass('right-0')
     expect(pane).toHaveClass('translate-x-full')
   })

@@ -1,0 +1,9 @@
+.kp-workflow-pane {
+  width: calc(100% - 40px);
+}
+
+@media (min-width: 900px) {
+  .kp-workflow-pane {
+    width: 50%;
+  }
+}
