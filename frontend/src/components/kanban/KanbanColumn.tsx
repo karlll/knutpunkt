@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { Archive, Check, Plus } from 'lucide-react'
@@ -15,6 +15,10 @@ interface KanbanColumnProps {
   maxVisibleTasks?: number
   filter?: string
   onCreateTask?: (status: TaskStatus) => void
+  onMoveTask?: (task: Task, status: TaskStatus) => void
+  onDeleteTask?: (task: Task) => void
+  movingDisabled?: boolean
+  dropSlot?: { beforeId: string | null; height: number }
 }
 
 const emptyMessages: Record<TaskStatus, { title: string; hint: string }> = {
@@ -23,7 +27,7 @@ const emptyMessages: Record<TaskStatus, { title: string; hint: string }> = {
   done: { title: 'Nothing completed', hint: 'Drag a card here when it is complete' },
 }
 
-export function KanbanColumn({ status, tasks, title, maxVisibleTasks, filter = '', onCreateTask }: KanbanColumnProps) {
+export function KanbanColumn({ status, tasks, title, maxVisibleTasks, filter = '', onCreateTask, onMoveTask, onDeleteTask, movingDisabled, dropSlot }: KanbanColumnProps) {
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false)
   const { setNodeRef } = useDroppable({ id: status })
   const boardTasks = maxVisibleTasks ? tasks.slice(0, maxVisibleTasks) : tasks
@@ -56,10 +60,14 @@ export function KanbanColumn({ status, tasks, title, maxVisibleTasks, filter = '
         <div ref={setNodeRef} className="kp-lane-list">
           <SortableContext items={visibleTasks.map((task) => task.id)} strategy={verticalListSortingStrategy}>
             {visibleTasks.map((task) => (
-              <TaskCard key={task.id} task={task} compact={status === 'done'} />
+              <Fragment key={task.id}>
+                {dropSlot?.beforeId === task.id && <div className="kp-drop-slot" style={{ height: dropSlot.height }} aria-hidden="true" />}
+                <TaskCard task={task} compact={status === 'done'} onMove={movingDisabled ? undefined : onMoveTask} onDelete={onDeleteTask} movingDisabled={movingDisabled} />
+              </Fragment>
             ))}
+            {dropSlot?.beforeId === null && <div className="kp-drop-slot" style={{ height: dropSlot.height }} aria-hidden="true" />}
           </SortableContext>
-          {visibleTasks.length === 0 && (
+          {visibleTasks.length === 0 && !dropSlot && (
             <div className="kp-lane-empty">
               <span>{filter.trim() ? 'No matching tasks on board' : emptyMessages[status].title}</span>
               <span>{filter.trim() ? 'Try a different filter' : emptyMessages[status].hint}</span>

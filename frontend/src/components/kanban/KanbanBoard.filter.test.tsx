@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { DragCancelEvent, DragEndEvent, DragOverEvent, DragStartEvent } from '@dnd-kit/core'
@@ -30,7 +30,7 @@ vi.mock('@dnd-kit/core', async (importOriginal) => {
 })
 
 vi.mock('@/lib/api', () => ({
-  api: { tasks: { list: vi.fn(), updateOrder: vi.fn() } },
+  api: { tasks: { list: vi.fn(), updateOrder: vi.fn(), delete: vi.fn() } },
 }))
 vi.mock('@/components/workflow/WorkflowViewerPane', () => ({
   WorkflowViewerPane: () => null,
@@ -152,8 +152,10 @@ describe('filtered board', () => {
 
     act(() => drag.end?.(event('a', 'c')))
     await waitFor(() => expect(api.tasks.updateOrder).toHaveBeenCalledWith('a', 3, 'planned', expect.any(String)))
-    const ordered = queryClient.getQueryData<Task[]>(['tasks']) ?? []
-    expect(ordered.map(({ id, order }) => [id, order])).toEqual([['b', 1], ['c', 2], ['a', 3], ['d', 4]])
+    expect(queryClient.getQueryData(['tasks'])).toEqual(tasks)
+    const planned = screen.getByRole('region', { name: 'Planned, 2 tasks' })
+    expect(within(planned).getAllByRole('button', { name: /Open task/ }).map((card) => card.textContent))
+      .toEqual([expect.stringContaining('Match C'), expect.stringContaining('Match A')])
   })
 
   it('moves past hidden cards using current live data, and cancels previews safely', async () => {
@@ -182,8 +184,10 @@ describe('filtered board', () => {
     act(() => queryClient.setQueryData(['tasks'], liveTasks))
     act(() => drag.end?.(event('a', 'c')))
     await waitFor(() => expect(api.tasks.updateOrder).toHaveBeenCalledWith('a', 3, 'ongoing', expect.any(String)))
-    const ordered = queryClient.getQueryData<Task[]>(['tasks']) ?? []
-    expect(ordered.map(({ id, order }) => [id, order])).toEqual([['new', 1], ['b', 2], ['a', 3], ['c', 4]])
+    expect(queryClient.getQueryData(['tasks'])).toEqual(liveTasks)
+    const ongoing = screen.getByRole('region', { name: 'Ongoing, 2 tasks' })
+    expect(within(ongoing).getAllByRole('button', { name: /Open task/ }).map((card) => card.textContent))
+      .toEqual([expect.stringContaining('Match A'), expect.stringContaining('Match C')])
   })
 
   it('does not discard a live update when a pending reorder fails', async () => {
@@ -203,13 +207,172 @@ describe('filtered board', () => {
     act(() => drag.end?.(event('a', 'b')))
     await waitFor(() => expect(api.tasks.updateOrder).toHaveBeenCalled())
 
+    const live = task('live', 3, 'done', 1, 'Live task')
     act(() => {
       queryClient.setQueryData<Task[]>(['tasks'], (current = []) => [
-        ...current, task('live', 3, 'done', 1, 'Live task'),
+        ...current, live,
       ])
     })
     await act(async () => rejectOrder(new Error('Reorder failed')))
     await waitFor(() => expect(api.tasks.list).toHaveBeenCalledTimes(2))
-    expect(queryClient.getQueryData<Task[]>(['tasks'])?.map((item) => item.id)).toContain('live')
+    expect(queryClient.getQueryData<Task[]>(['tasks'])).toEqual([...tasks, live])
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't move #1")
+    expect(screen.getByRole('region', { name: 'Planned, 2 tasks' })).toHaveTextContent('Match A')
+  })
+
+  it('uses the keyboard menu to move and retries against the latest hidden ordering', async () => {
+    const tasks = [
+      task('a', 1, 'planned', 1, 'Match A'),
+      task('b', 2, 'ongoing', 1, 'Hidden'),
+    ]
+    let rejectOrder: (reason: Error) => void = () => {}
+    vi.mocked(api.tasks.updateOrder).mockImplementationOnce(() => new Promise((_, reject) => {
+      rejectOrder = reject
+    }))
+    const user = userEvent.setup()
+    const { queryClient } = setup(tasks, 'match')
+    const card = await screen.findByRole('button', { name: /Open task #1/ })
+    card.focus()
+    await user.keyboard('{Shift>}{F10}{/Shift}')
+    expect(screen.getByRole('menuitem', { name: /Open/ })).toHaveFocus()
+    await user.keyboard('{ArrowDown}')
+    expect(screen.getByRole('menuitem', { name: 'Move to Ongoing' })).toHaveFocus()
+    await user.keyboard('{End}')
+    expect(screen.getByRole('menuitem', { name: 'Delete task' })).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(card).toHaveFocus()
+    await user.keyboard('{Shift>}{F10}{/Shift}')
+    await user.click(screen.getByRole('menuitem', { name: 'Move to Ongoing' }))
+    await waitFor(() => expect(api.tasks.updateOrder).toHaveBeenCalledWith('a', 2, 'ongoing', expect.any(String)))
+    vi.mocked(api.tasks.list).mockImplementation(() => new Promise(() => {}))
+    const live = task('live', 3, 'ongoing', 2, 'Another hidden task')
+    act(() => queryClient.setQueryData(['tasks'], [...tasks, live]))
+    await act(async () => rejectOrder(new Error('offline')))
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't move #1")
+    expect(queryClient.getQueryData(['tasks'])).toEqual([...tasks, live])
+
+    const moved = { ...tasks[0], status: 'ongoing' as const, order: 3 }
+    vi.mocked(api.tasks.updateOrder).mockResolvedValueOnce({ updated: [moved] })
+    vi.mocked(api.tasks.list).mockResolvedValue([tasks[1], live, moved])
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(api.tasks.updateOrder).toHaveBeenLastCalledWith('a', 3, 'ongoing', expect.any(String)))
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    await waitFor(() => expect(queryClient.getQueryData(['tasks'])).toEqual([tasks[1], live, moved]))
+  })
+
+  it('confirms deletion and shows an actionable failure without removing the task', async () => {
+    const tasks = [task('a', 1, 'planned', 1, 'Match A')]
+    vi.mocked(api.tasks.delete).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(undefined)
+    const user = userEvent.setup()
+    const { queryClient } = setup(tasks)
+    const card = await screen.findByRole('button', { name: /Open task #1/ })
+    fireEvent.contextMenu(card)
+    expect(screen.queryByRole('menuitem', { name: /archive/i })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('menuitem', { name: 'Delete task' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('cannot be undone')
+    expect(api.tasks.delete).not.toHaveBeenCalled()
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't delete #1")
+    expect(queryClient.getQueryData(['tasks'])).toEqual(tasks)
+    vi.mocked(api.tasks.list).mockResolvedValue([])
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(api.tasks.delete).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(queryClient.getQueryData(['tasks'])).toEqual([]))
+  })
+
+  it('does not retry a drop into a different lane when its target moved', async () => {
+    const tasks = [
+      task('a', 1, 'planned', 1, 'Match A'),
+      task('b', 2, 'ongoing', 1, 'Match B'),
+    ]
+    let rejectOrder: (reason: Error) => void = () => {}
+    vi.mocked(api.tasks.updateOrder).mockImplementationOnce(() => new Promise((_, reject) => {
+      rejectOrder = reject
+    }))
+    const user = userEvent.setup()
+    const { queryClient } = setup(tasks)
+    await screen.findByText('Match A')
+    act(() => drag.start?.(event('a', 'a')))
+    act(() => drag.end?.(event('a', 'b')))
+    await waitFor(() => expect(api.tasks.updateOrder).toHaveBeenCalledTimes(1))
+    vi.mocked(api.tasks.list).mockImplementation(() => new Promise(() => {}))
+    act(() => queryClient.setQueryData(['tasks'], [tasks[0], { ...tasks[1], status: 'done' }]))
+    await act(async () => rejectOrder(new Error('offline')))
+    await user.click(await screen.findByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('destination is no longer available')
+    expect(api.tasks.updateOrder).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows a drop slot and removes it without a mutation when cancelled', async () => {
+    const tasks = [
+      task('a', 1, 'planned', 1, 'Match A'),
+      task('b', 2, 'ongoing', 1, 'Match B'),
+    ]
+    const { container, queryClient } = setup(tasks)
+    await screen.findByText('Match A')
+    act(() => drag.start?.(event('a', 'a')))
+    act(() => drag.over?.(event('a', 'b')))
+    expect(container.querySelector('.kp-drop-slot')?.closest('section')).toHaveAttribute('aria-label', 'Ongoing, 1 task')
+    expect(queryClient.getQueryData(['tasks'])).toEqual(tasks)
+    act(() => drag.cancel?.(event('a', 'b')))
+    expect(container.querySelector('.kp-drop-slot')).not.toBeInTheDocument()
+    expect(api.tasks.updateOrder).not.toHaveBeenCalled()
+  })
+
+  it('does not move a card dropped back on its origin', async () => {
+    const tasks = [
+      task('a', 1, 'planned', 1, 'Match A'),
+      task('b', 2, 'ongoing', 1, 'Match B'),
+    ]
+    const { container, queryClient } = setup(tasks)
+    await screen.findByText('Match A')
+    act(() => drag.start?.(event('a', 'a')))
+    act(() => drag.over?.(event('a', 'b')))
+    expect(container.querySelector('.kp-drop-slot')).toBeInTheDocument()
+    act(() => drag.over?.(event('a', 'a')))
+    expect(container.querySelector('.kp-drop-slot')).not.toBeInTheDocument()
+    act(() => drag.end?.(event('a', 'a')))
+    expect(queryClient.getQueryData(['tasks'])).toEqual(tasks)
+    expect(api.tasks.updateOrder).not.toHaveBeenCalled()
+  })
+
+  it('does not overwrite an event received during the post-move refresh', async () => {
+    const tasks = [
+      task('a', 1, 'planned', 1, 'Match A'),
+      task('b', 2, 'ongoing', 1, 'Match B'),
+    ]
+    const { queryClient } = setup(tasks)
+    await screen.findByText('Match A')
+    const moved = { ...tasks[0], status: 'ongoing' as const, order: 2 }
+    const live = task('live', 3, 'done', 1, 'Live task')
+    let resolveRefresh: (value: Task[]) => void = () => {}
+    vi.mocked(api.tasks.updateOrder).mockResolvedValueOnce({ updated: [moved] })
+    vi.mocked(api.tasks.list)
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveRefresh = resolve }))
+      .mockResolvedValue([tasks[1], moved, live])
+    act(() => drag.start?.(event('a', 'a')))
+    act(() => drag.end?.(event('a', 'ongoing')))
+    await waitFor(() => expect(api.tasks.list).toHaveBeenCalledTimes(2))
+    act(() => queryClient.setQueryData(['tasks'], [...tasks, live]))
+    await act(async () => resolveRefresh([tasks[1], moved]))
+    await waitFor(() => expect(queryClient.getQueryData(['tasks'])).toEqual([tasks[1], moved, live]))
+    expect(api.tasks.list).toHaveBeenCalledTimes(3)
+  })
+
+  it('reports a refresh failure after a successful move and retries the refresh', async () => {
+    const tasks = [task('a', 1, 'planned', 1, 'Match A')]
+    const user = userEvent.setup()
+    const { queryClient } = setup(tasks)
+    await screen.findByText('Match A')
+    const moved = { ...tasks[0], status: 'ongoing' as const, order: 1 }
+    vi.mocked(api.tasks.updateOrder).mockResolvedValueOnce({ updated: [moved] })
+    vi.mocked(api.tasks.list).mockRejectedValueOnce(new Error('offline')).mockResolvedValue([moved])
+    act(() => drag.start?.(event('a', 'a')))
+    act(() => drag.end?.(event('a', 'ongoing')))
+    expect(await screen.findByRole('alert')).toHaveTextContent("Moved #1, but couldn't refresh")
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    expect(queryClient.getQueryData(['tasks'])).toEqual([moved])
+    expect(api.tasks.updateOrder).toHaveBeenCalledTimes(1)
   })
 })

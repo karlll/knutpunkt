@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DndContext, KeyboardSensor, MouseSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -90,5 +90,7 @@ describe('TaskCard', () => {
     }
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.getByLabelText('Title')).toHaveValue('Test Task')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(card).toHaveFocus())
   })
 })

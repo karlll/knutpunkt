@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { TaskDialog } from './TaskDialog'
@@ -61,6 +61,21 @@ describe('TaskDialog', () => {
 
     expect(screen.getByText('Edit Task')).toBeInTheDocument()
     expect(screen.getByText('Make changes to the task details below.')).toBeInTheDocument()
+  })
+
+  it('keeps delete confirmation open with a retry when deletion fails', async () => {
+    const user = userEvent.setup()
+    const deleteTask = vi.spyOn(api.api.tasks, 'delete').mockRejectedValue(new Error('offline'))
+    const onOpenChange = vi.fn()
+    render(<TaskDialog mode="edit" task={mockTask} open onOpenChange={onOpenChange} />, { wrapper: createWrapper() })
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    const confirmation = screen.getByRole('alertdialog')
+    expect(deleteTask).not.toHaveBeenCalled()
+    await user.click(within(confirmation).getByRole('button', { name: 'Delete' }))
+    expect(await within(confirmation).findByRole('alert')).toHaveTextContent("Couldn't delete #1")
+    expect(within(confirmation).getByRole('button', { name: 'Try again' })).toBeEnabled()
+    expect(onOpenChange).not.toHaveBeenCalled()
+    deleteTask.mockRestore()
   })
 
   it('renders with task data in edit mode', () => {

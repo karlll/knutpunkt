@@ -115,6 +115,13 @@
   cursor: pointer;
 }
 
+.kp-task-shell {
+  position: relative;
+  flex: none;
+  min-width: 0;
+  transition: transform var(--kp-duration-settle) ease;
+}
+
 .kp-task-card {
   box-sizing: border-box;
   display: flex;
@@ -136,6 +143,103 @@
 .kp-task-card:hover { border-color: var(--kp-muted); }
 .kp-task-card:active { cursor: grabbing; }
 .kp-task-preview { box-shadow: var(--kp-shadow-lift); cursor: grabbing; }
+.kp-keyboard-drag { outline: 2px solid var(--kp-accent); outline-offset: 2px; }
+
+.kp-task-actions {
+  display: none;
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--kp-radius-control);
+  background: transparent;
+  color: var(--kp-muted);
+  cursor: pointer;
+}
+
+.kp-task-actions:hover { background: var(--kp-chip); color: var(--kp-text); }
+
+@media (any-pointer: coarse) {
+  .kp-task-actions { display: inline-flex; }
+  .kp-task-shell .kp-task-title { padding-right: 32px; }
+}
+
+.kp-drop-slot {
+  box-sizing: border-box;
+  flex: none;
+  min-height: 56px;
+  border: 2px dashed var(--kp-accent);
+  border-radius: var(--kp-radius-card);
+}
+
+.kp-task-menu {
+  position: fixed;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  width: 220px;
+  padding: 4px;
+  border: 1px solid var(--kp-line);
+  border-radius: var(--kp-radius-card);
+  background: var(--kp-surface);
+  box-shadow: var(--kp-shadow-lift);
+  color: var(--kp-text);
+}
+
+.kp-task-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--kp-radius-chip);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: 400 14px var(--kp-font-sans);
+  cursor: pointer;
+}
+
+.kp-task-menu button:hover, .kp-task-menu button:focus-visible { background: var(--kp-chip); }
+.kp-task-menu kbd { color: var(--kp-muted); font: 400 12px var(--kp-font-mono); }
+.kp-task-menu .kp-menu-delete, .kp-action-error { color: var(--kp-hi); }
+.kp-menu-separator { height: 1px; margin: 4px 6px; background: var(--kp-line); }
+
+.kp-action-toast {
+  position: absolute;
+  z-index: 30;
+  bottom: 24px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 32px);
+  padding: 10px 10px 10px 14px;
+  transform: translateX(-50%);
+  border: 1px solid var(--kp-line);
+  border-radius: var(--kp-radius-card);
+  background: var(--kp-surface);
+  box-shadow: var(--kp-shadow-lift);
+  color: var(--kp-text);
+  font-size: 14px;
+}
+
+.kp-action-toast button {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--kp-radius-chip);
+  background: transparent;
+  color: var(--kp-accent);
+  font: 600 14px var(--kp-font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
 
 .kp-task-title {
   display: -webkit-box;

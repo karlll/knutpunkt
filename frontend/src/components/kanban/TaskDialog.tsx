@@ -35,6 +35,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { ChevronDown, X } from 'lucide-react'
 import { api, type Task, type TaskStatus, type TaskPriority } from '@/lib/api'
 import { useSettings } from '@/hooks/useSettings'
+import { DeleteTaskDialog } from './DeleteTaskDialog'
 
 interface TaskDialogProps {
   mode: 'create' | 'edit'
@@ -222,26 +223,6 @@ function TaskDialogContent({ mode, task, open, onOpenChange, readOnly = false, i
     },
   })
 
-  const deleteTaskMutation = useMutation({
-    mutationFn: (id: string) => {
-      return api.tasks.delete(id)
-    },
-    onMutate: async () => {
-      await queryClient.cancelQueries({ queryKey: ['tasks'] })
-      const previousTasks = queryClient.getQueryData<Task[]>(['tasks'])
-      return { previousTasks }
-    },
-    onError: (_err, _variables, context) => {
-      if (context?.previousTasks) {
-        queryClient.setQueryData(['tasks'], context.previousTasks)
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['tasks'] })
-      onOpenChange(false)
-    },
-  })
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (mode === 'create') {
@@ -251,12 +232,6 @@ function TaskDialogContent({ mode, task, open, onOpenChange, readOnly = false, i
         id: task.id,
         updates: formData,
       })
-    }
-  }
-
-  const handleDelete = () => {
-    if (task) {
-      deleteTaskMutation.mutate(task.id)
     }
   }
 
@@ -507,7 +482,6 @@ function TaskDialogContent({ mode, task, open, onOpenChange, readOnly = false, i
                     type="button"
                     variant="outline"
                     onClick={() => setShowConfirmDelete(true)}
-                    disabled={deleteTaskMutation.isPending}
                     className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground"
                   >
                     Delete
@@ -552,29 +526,12 @@ function TaskDialogContent({ mode, task, open, onOpenChange, readOnly = false, i
       </AlertDialogContent>
     </AlertDialog>
 
-    {/* Confirmation dialog for task deletion */}
-    <AlertDialog open={showConfirmDelete} onOpenChange={setShowConfirmDelete}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete Task</AlertDialogTitle>
-          <AlertDialogDescription>
-            Are you sure you want to delete "{task?.title}"? This action cannot be undone.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={deleteTaskMutation.isPending}>
-            Cancel
-          </AlertDialogCancel>
-          <AlertDialogAction
-            onClick={handleDelete}
-            disabled={deleteTaskMutation.isPending}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-          >
-            {deleteTaskMutation.isPending ? 'Deleting...' : 'Delete'}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <DeleteTaskDialog
+      task={task ?? null}
+      open={showConfirmDelete}
+      onOpenChange={setShowConfirmDelete}
+      onDeleted={() => onOpenChange(false)}
+    />
     </>
   )
 }

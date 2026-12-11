@@ -159,3 +159,21 @@ Click, Enter, mouse drag, keyboard drag/cancel and touch long-press/scroll remai
 without visible card handles. The full interaction treatment, context actions, feedback
 and error handling remain in #5; the existing editor and archive dialog styling remain
 for #6 and #9.
+
+## Stage 5 interaction comparison
+
+Compared light and dark browser captures with `screens/card-interactions-{light,dark}.png`.
+The card focus ring, faded origin, lifted preview, dashed destination slot, menu and
+failure message use the reference palette and shapes. Menu rows are 40 px high for
+touch accessibility rather than the mockup's 32 px. The approved behavior retains
+permanent-delete confirmation and omits manual Archive and Undo. Move announcements
+are provided to screen readers rather than as an additional visible toast.
+
+The drop overlay settles immediately rather than animating back toward a potentially
+stale source position, and neighbours open the slot without the mockup's slide animation;
+reduced-motion users also get instant transitions. Pending moves
+are rendered separately from the authoritative task cache, so cancellation or failure
+does not undo concurrent task events. A retry resolves the original destination against
+the latest task order; if the destination card has left its lane, the user must choose
+a new destination. A successful move whose refresh fails is reported separately and
+retries the refresh rather than repeating the move.

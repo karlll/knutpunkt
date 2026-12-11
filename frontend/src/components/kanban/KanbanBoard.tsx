@@ -19,8 +19,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { KanbanColumn } from './KanbanColumn'
 import { TaskCardPreview } from './TaskCard'
 import { TaskDialog } from './TaskDialog'
+import { DeleteTaskDialog } from './DeleteTaskDialog'
 import { api, type Task, type TaskStatus } from '@/lib/api'
 import { applyDragResult, type DragPosition } from './dndLogic'
+import { matchesTaskFilter } from './taskFilter'
 import { useSettings } from '@/hooks/useSettings'
 import { useTaskEvents } from '@/contexts/taskEvents'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
@@ -87,11 +89,33 @@ interface KanbanBoardProps {
   filter?: string
 }
 
+interface MoveIntent {
+  id: string
+  number: number
+  target: string
+  targetStatus: TaskStatus
+}
+
+function getIntentPosition(tasks: Task[], intent: MoveIntent): DragPosition | null {
+  const position = getPositionFromTarget(tasks, intent.target)
+  return position?.targetStatus === intent.targetStatus ? position : null
+}
+
 export function KanbanBoard({ createDialogOpen = false, onCreateDialogChange, filter = '' }: KanbanBoardProps) {
   const [activeId, setActiveId] = useState<string | null>(null)
   const [dragTarget, setDragTarget] = useState<string | null>(null)
   const [laneCreateStatus, setLaneCreateStatus] = useState<TaskStatus | null>(null)
-  const dragTargetRef = useRef<string | null>(null)
+  const [deleteTask, setDeleteTask] = useState<Task | null>(null)
+  const [pendingMove, setPendingMove] = useState<MoveIntent | null>(null)
+  const [failedMove, setFailedMove] = useState<MoveIntent | null>(null)
+  const [moveUnavailable, setMoveUnavailable] = useState(false)
+  const [syncFailed, setSyncFailed] = useState(false)
+  const [slotHeight, setSlotHeight] = useState(56)
+  const [keyboardDrag, setKeyboardDrag] = useState(false)
+  const movePendingRef = useRef(false)
+  const restoreMoveFocusRef = useRef(false)
+  const refreshVersionRef = useRef(0)
+  const boardRef = useRef<HTMLElement>(null)
   const queryClient = useQueryClient()
   const [settings] = useSettings()
   const sensors = useSensors(
@@ -120,104 +144,162 @@ export function KanbanBoard({ createDialogOpen = false, onCreateDialogChange, fi
     queryFn: () => api.tasks.list(),
   })
 
-  // Mutation for updating task order (and optionally status)
-  const updateTaskOrderMutation = useMutation({
-    mutationFn: ({
-      id,
-      newOrder,
-      newStatus,
-      clientMutationId,
-    }: {
-      id: string
-      newOrder: number
-      newStatus?: TaskStatus
-      clientMutationId: string
-      position: DragPosition
-    }) => {
-      // Track this mutation to skip the SSE event when it arrives
-      trackMutation(clientMutationId)
-      return api.tasks.updateOrder(id, newOrder, newStatus, clientMutationId)
-    },
-    onMutate: async ({ id, position }) => {
-      // Cancel any outgoing refetches to prevent race conditions
-      await queryClient.cancelQueries({ queryKey: ['tasks'] })
-      // Snapshot previous state for rollback on error
-      const previousTasks = queryClient.getQueryData<Task[]>(['tasks'])
-      const optimisticTasks = previousTasks
-        ? queryClient.setQueryData(['tasks'], applyDragResult(previousTasks, id, position))
-        : undefined
-      return { previousTasks, optimisticTasks }
-    },
-    onError: (_err, _variables, context) => {
-      // Rollback on error
-      if (context?.previousTasks && queryClient.getQueryData(['tasks']) === context.optimisticTasks) {
-        queryClient.setQueryData(['tasks'], context.previousTasks)
+  const focusTask = (id: string, fallback = false) => {
+    requestAnimationFrame(() => {
+      const buttons = Array.from(boardRef.current?.querySelectorAll<HTMLButtonElement>('[data-task-id]') ?? [])
+      const target = buttons.find((button) => button.dataset.taskId === id)
+      const fallbackTarget = fallback ? buttons[0] ?? boardRef.current?.querySelector<HTMLButtonElement>('.kp-lane-add') : null
+      const focusTarget = target ?? fallbackTarget
+      focusTarget?.focus()
+    })
+  }
+
+  const refreshTasks = async (version: number) => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const before = queryClient.getQueryData<Task[]>(['tasks'])
+      const refreshed = await api.tasks.list()
+      if (version !== refreshVersionRef.current) return false
+      if (queryClient.getQueryData(['tasks']) === before) {
+        queryClient.setQueryData(['tasks'], refreshed)
+        return true
       }
+    }
+    throw new Error('Task data changed while refreshing')
+  }
+
+  const refreshAfterMove = async () => {
+    try {
+      if (!await refreshTasks(refreshVersionRef.current)) return
+      setPendingMove(null)
+      setSyncFailed(false)
+      movePendingRef.current = false
+    } catch {
+      setSyncFailed(true)
+    }
+  }
+
+  const updateTaskOrderMutation = useMutation({
+    mutationFn: ({ intent, newOrder, newStatus }: {
+      intent: MoveIntent
+      newOrder: number
+      newStatus: TaskStatus
+    }) => {
+      const clientMutationId = crypto.randomUUID()
+      trackMutation(clientMutationId)
+      return api.tasks.updateOrder(intent.id, newOrder, newStatus, clientMutationId)
     },
-    onSettled: () => {
-      // Refetch to sync with backend
-      queryClient.invalidateQueries({ queryKey: ['tasks'] })
+    onError: (_error, { intent }) => {
+      const focused = document.activeElement
+      const shouldRestoreFocus = restoreMoveFocusRef.current &&
+        (focused === document.body || focused?.getAttribute('data-task-id') === intent.id)
+      setPendingMove(null)
+      setFailedMove(intent)
+      setMoveUnavailable(false)
+      movePendingRef.current = false
+      if (shouldRestoreFocus) focusTask(intent.id)
+      void refreshTasks(refreshVersionRef.current).catch((error: unknown) => {
+        console.error('Failed to refresh tasks after move failure:', error)
+      })
     },
+    onSuccess: refreshAfterMove,
   })
 
+  const moveTask = async (intent: MoveIntent, restoreFocus = false) => {
+    if (movePendingRef.current) return
+    movePendingRef.current = true
+    restoreMoveFocusRef.current = restoreFocus
+    refreshVersionRef.current += 1
+    await queryClient.cancelQueries({ queryKey: ['tasks'] })
+    const currentTasks = queryClient.getQueryData<Task[]>(['tasks']) ?? []
+    const position = getIntentPosition(currentTasks, intent)
+    const movedTasks = applyDragResult(currentTasks, intent.id, position)
+    const moved = movedTasks.find((task) => task.id === intent.id)
+    if (!position || !moved) {
+      movePendingRef.current = false
+      setFailedMove(intent)
+      setMoveUnavailable(true)
+      return
+    }
+    if (movedTasks === currentTasks) {
+      movePendingRef.current = false
+      setFailedMove(null)
+      return
+    }
+    setFailedMove(null)
+    setPendingMove(intent)
+    updateTaskOrderMutation.mutate({ intent, newOrder: moved.order, newStatus: moved.status })
+    if (restoreFocus) focusTask(intent.id)
+  }
+
   const activeTask = tasks.find((task) => task.id === activeId) ?? null
-  const previewTasks = useMemo(
-    () => activeId && dragTarget
-      ? applyDragResult(tasks, activeId, getPositionFromTarget(tasks, dragTarget))
+  const displayedTasks = useMemo(
+    () => pendingMove
+      ? applyDragResult(tasks, pendingMove.id, getIntentPosition(tasks, pendingMove))
       : tasks,
-    [tasks, activeId, dragTarget]
+    [tasks, pendingMove]
   )
 
-  // Group the complete preview by status before applying the display filter.
   const tasksByStatus = useMemo(() => {
     return {
-      planned: previewTasks
+      planned: displayedTasks
         .filter((task) => task.status === 'planned')
         .sort((a, b) => a.order - b.order),
-      ongoing: previewTasks
+      ongoing: displayedTasks
         .filter((task) => task.status === 'ongoing')
         .sort((a, b) => a.order - b.order),
-      done: previewTasks
+      done: displayedTasks
         .filter((task) => task.status === 'done')
         .sort((a, b) => a.order - b.order),
     }
-  }, [previewTasks])
+  }, [displayedTasks])
+
+  const dropSlot = useMemo(() => {
+    if (!activeId || !dragTarget) return null
+    const position = getPositionFromTarget(tasks, dragTarget)
+    if (!position) return null
+    const projected = applyDragResult(tasks, activeId, position)
+    if (projected === tasks) return null
+    const inLane = projected.filter((task) => task.status === position.targetStatus).sort((a, b) => a.order - b.order)
+    const activeIndex = inLane.findIndex((task) => task.id === activeId)
+    if (activeIndex < 0) return null
+    const currentLane = tasksByStatus[position.targetStatus]
+    const boardLane = position.targetStatus === 'done' ? currentLane.slice(0, settings.maxDoneTasksVisible) : currentLane
+    const visibleIds = new Set(boardLane.filter((task) => matchesTaskFilter(task, filter)).map((task) => task.id))
+    const next = inLane.slice(activeIndex + 1).find((task) => task.id !== activeId && visibleIds.has(task.id))
+    return { status: position.targetStatus, beforeId: next?.id ?? null, height: slotHeight }
+  }, [activeId, dragTarget, tasks, tasksByStatus, settings.maxDoneTasksVisible, filter, slotHeight])
 
   const handleDragStart = (event: DragStartEvent) => {
     setActiveId(String(event.active.id))
-    dragTargetRef.current = null
+    setKeyboardDrag(event.activatorEvent instanceof KeyboardEvent)
+    setSlotHeight(event.active.rect.current.initial?.height ?? 56)
     setDragTarget(null)
   }
 
   const handleDragOver = (event: DragOverEvent) => {
     const target = event.over ? String(event.over.id) : null
-    if (target === String(event.active.id)) return
-    dragTargetRef.current = target
-    setDragTarget(target)
+    setDragTarget(target === String(event.active.id) ? null : target)
   }
 
   const handleDragEnd = (event: DragEndEvent) => {
     const target = event.over ? String(event.over.id) : null
-    const resolvedTarget = target === String(event.active.id) ? dragTargetRef.current : target
+    const resolvedTarget = target === String(event.active.id) ? null : target
+    const id = String(event.active.id)
     const currentTasks = queryClient.getQueryData<Task[]>(['tasks']) ?? tasks
+    const movedTask = currentTasks.find((task) => task.id === id)
     const position = getPositionFromTarget(currentTasks, resolvedTarget)
-    const activeId = String(event.active.id)
-    const newTasks = applyDragResult(currentTasks, activeId, position)
-    const movedTask = newTasks.find((t) => t.id === activeId)
 
     setActiveId(null)
+    setKeyboardDrag(false)
     setDragTarget(null)
-    dragTargetRef.current = null
 
-    if (!position || newTasks === currentTasks || !movedTask) return
-
-    updateTaskOrderMutation.mutate({
-      id: activeId,
-      newOrder: movedTask.order,
-      newStatus: movedTask.status,
-      clientMutationId: crypto.randomUUID(),
-      position,
-    })
+    if (!resolvedTarget || !movedTask) return
+    if (!position) {
+      setFailedMove({ id, number: movedTask.number, target: resolvedTarget, targetStatus: movedTask.status })
+      setMoveUnavailable(true)
+      return
+    }
+    void moveTask({ id, number: movedTask.number, target: resolvedTarget, targetStatus: position.targetStatus }, event.activatorEvent instanceof KeyboardEvent)
   }
 
   if (isLoading) {
@@ -229,7 +311,7 @@ export function KanbanBoard({ createDialogOpen = false, onCreateDialogChange, fi
   }
   return (
     <div className="relative flex-1 flex flex-col overflow-hidden">
-      <main className="kp-board-main">
+      <main ref={boardRef} className="kp-board-main">
         <DndContext
           sensors={sensors}
           collisionDetection={closestCorners}
@@ -238,8 +320,34 @@ export function KanbanBoard({ createDialogOpen = false, onCreateDialogChange, fi
           onDragEnd={handleDragEnd}
           onDragCancel={() => {
             setActiveId(null)
+            setKeyboardDrag(false)
             setDragTarget(null)
-            dragTargetRef.current = null
+          }}
+          accessibility={{
+            screenReaderInstructions: {
+              draggable: 'Press Space to lift, arrow keys to move, Space to drop, or Escape to cancel. Press Enter to open or Shift+F10 for actions.',
+            },
+            announcements: {
+              onDragStart: ({ active }) => {
+                const task = tasks.find((item) => item.id === String(active.id))
+                return task ? `Lifted #${task.number}. Use arrow keys to move.` : undefined
+              },
+              onDragOver: ({ active, over }) => {
+                const current = queryClient.getQueryData<Task[]>(['tasks']) ?? []
+                const task = current.find((item) => item.id === String(active.id))
+                const position = getPositionFromTarget(current, over ? String(over.id) : null)
+                const lane = COLUMNS.find((column) => column.status === position?.targetStatus)?.title
+                return task && position && lane ? `#${task.number} to ${lane}, position ${position.targetOrder}.` : undefined
+              },
+              onDragEnd: ({ active }) => {
+                const task = tasks.find((item) => item.id === String(active.id))
+                return task ? `Dropped #${task.number}.` : undefined
+              },
+              onDragCancel: ({ active }) => {
+                const task = tasks.find((item) => item.id === String(active.id))
+                return task ? `Move cancelled for #${task.number}.` : undefined
+              },
+            },
           }}
         >
           <div className="kp-board-grid">
@@ -252,17 +360,44 @@ export function KanbanBoard({ createDialogOpen = false, onCreateDialogChange, fi
                 filter={filter}
                 maxVisibleTasks={column.status === 'done' ? settings.maxDoneTasksVisible : undefined}
                 onCreateTask={setLaneCreateStatus}
+                onMoveTask={(task, status) => { void moveTask({ id: task.id, number: task.number, target: status, targetStatus: status }, true) }}
+                onDeleteTask={setDeleteTask}
+                movingDisabled={pendingMove !== null}
+                dropSlot={dropSlot?.status === column.status ? dropSlot : undefined}
               />
             ))}
           </div>
 
           <DragOverlay dropAnimation={dropAnimationConfig}>
-            {activeTask ? <TaskCardPreview task={activeTask} /> : null}
+            {activeTask ? <TaskCardPreview task={activeTask} keyboard={keyboardDrag} /> : null}
           </DragOverlay>
         </DndContext>
       </main>
 
       <WorkflowViewerPane />
+
+      {failedMove && (
+        <div className="kp-action-toast" role="alert">
+          <span>{moveUnavailable
+            ? `Couldn't move #${failedMove.number}. The destination is no longer available; choose a new one.`
+            : `Couldn't move #${failedMove.number}. Check the server and try again.`}</span>
+          {moveUnavailable
+            ? <button type="button" onClick={() => setFailedMove(null)}>Dismiss</button>
+            : <button type="button" onClick={() => { void moveTask(failedMove, true) }}>Try again</button>}
+        </div>
+      )}
+      {syncFailed && (
+        <div className="kp-action-toast" role="alert">
+          <span>Moved #{pendingMove?.number}, but couldn't refresh the board.</span>
+          <button type="button" onClick={() => { void refreshAfterMove() }}>Try again</button>
+        </div>
+      )}
+      <DeleteTaskDialog task={deleteTask} open={deleteTask !== null} onOpenChange={(open) => {
+        if (!open) {
+          if (deleteTask) focusTask(deleteTask.id, true)
+          setDeleteTask(null)
+        }
+      }} />
 
       {/* Create task dialog */}
       <TaskDialog
