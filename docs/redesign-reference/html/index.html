@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knutpunkt · Reference screens</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../tokens.css">
+<script src="theme.js"></script>
+<style>
+body{margin:0;background:var(--kp-bg);color:var(--kp-text);font-family:var(--kp-font-sans)}
+main{max-width:760px;margin:0 auto;padding:64px 24px}
+header{display:flex;align-items:center;gap:14px}
+h1{margin:0;font-size:28px;font-weight:600;letter-spacing:-0.02em}
+p{margin:12px 0 0;font-size:15px;line-height:1.5;color:var(--kp-muted)}
+table{width:100%;margin-top:36px;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;font-weight:500;color:var(--kp-muted);padding:0 0 8px}
+td{padding:12px 0;border-top:1px solid var(--kp-line)}
+td+td,th+th{width:90px}
+a{color:var(--kp-accent);font-weight:500}
+a:focus-visible{outline:2px solid var(--kp-accent);outline-offset:2px}
+code{font-family:var(--kp-font-mono);font-size:13px;background:var(--kp-chip);padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="../assets/favicon.svg" width="44" height="38" alt="">
+    <h1>Knutpunkt reference screens</h1>
+  </header>
+  <p>Each screen follows your system theme. Use the Light and Dark links to force one. The written rules are in <code>DESIGN.md</code>; colours come from <code>tokens.css</code>.</p>
+  <table>
+    <thead><tr><th>Screen</th><th>Light</th><th>Dark</th></tr></thead>
+    <tbody>
+      <tr><td><a href="profile.html">Graphical profile</a></td><td><a href="profile.html?theme=light">Light</a></td><td><a href="profile.html?theme=dark">Dark</a></td></tr>
+      <tr><td><a href="board.html">Board</a></td><td><a href="board.html?theme=light">Light</a></td><td><a href="board.html?theme=dark">Dark</a></td></tr>
+      <tr><td><a href="edit-task.html">Edit task</a></td><td><a href="edit-task.html?theme=light">Light</a></td><td><a href="edit-task.html?theme=dark">Dark</a></td></tr>
+      <tr><td><a href="card-interactions.html">Card interactions</a></td><td><a href="card-interactions.html?theme=light">Light</a></td><td><a href="card-interactions.html?theme=dark">Dark</a></td></tr>
+      <tr><td><a href="settings.html">Settings</a></td><td><a href="settings.html?theme=light">Light</a></td><td><a href="settings.html?theme=dark">Dark</a></td></tr>
+      <tr><td><a href="settings.html?state=errors">Settings, invalid number</a></td><td><a href="settings.html?theme=light&amp;state=errors">Light</a></td><td><a href="settings.html?theme=dark&amp;state=errors">Dark</a></td></tr>
+      <tr><td><a href="server-settings.html">Server settings</a></td><td><a href="server-settings.html?theme=light">Light</a></td><td><a href="server-settings.html?theme=dark">Dark</a></td></tr>
+      <tr><td><a href="server-settings.html?state=failed">Server settings, failed to load</a></td><td><a href="server-settings.html?theme=light&amp;state=failed">Light</a></td><td><a href="server-settings.html?theme=dark&amp;state=failed">Dark</a></td></tr>
+    </tbody>
+  </table>
+</main>
+</body>
+</html>

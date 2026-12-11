@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knutpunkt · Edit task</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../tokens.css">
+<script src="theme.js"></script>
+<style>
+body{margin:0}
+a{color:var(--kp-accent)}
+.kp{background:var(--kp-bg);color:var(--kp-text)}
+[hidden]{display:none!important}
+.lbl{font-size:13px;font-weight:500;color:var(--kp-muted)}
+.ln{display:flex;gap:14px}.ln i{font-style:normal;width:18px;flex-shrink:0;text-align:right;color:var(--kp-muted);opacity:.7}.h{color:var(--kp-text);font-weight:600}.c{background:var(--kp-chip);border-radius:3px}
+.kp button:focus-visible,.kp input:focus-visible{outline:2px solid var(--kp-accent);outline-offset:2px}
+.btn{height:38px;padding:0 16px;border-radius:8px;font:500 14px 'IBM Plex Sans',sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+<div class="kp" style="position: relative; width: 1440px; height: 900px; overflow: hidden; font-family: 'IBM Plex Sans', system-ui, sans-serif">
+  <div aria-hidden="true" style="position: absolute; inset: 0; display: flex; flex-direction: column">
+    <div style="height: 61px; border-bottom: 1px solid var(--kp-line)"></div>
+    <div style="flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; padding: 24px"><div style="background: var(--kp-lane); border-radius: 12px"></div><div style="background: var(--kp-lane); border-radius: 12px"></div><div style="background: var(--kp-lane); border-radius: 12px"></div></div>
+  </div>
+  <div style="position: absolute; inset: 0; background: var(--kp-scrim)"></div>
+
+  <div role="dialog" aria-labelledby="dlg-title" style="position: absolute; left: 180px; top: 120px; width: 1080px; box-sizing: border-box; background: var(--kp-surface); border: 1px solid var(--kp-line); border-radius: 16px; box-shadow: 0 30px 80px rgba(0,0,0,0.28); display: flex; flex-direction: column">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 16px 20px 16px 28px; border-bottom: 1px solid var(--kp-line)">
+      <h2 id="dlg-title" style="margin: 0; font-size: 16px; font-weight: 600">Edit task</h2>
+      <span style="font: 500 13px 'IBM Plex Mono', monospace; color: var(--kp-muted)">#85</span>
+      <button aria-label="Close" style="margin-left: auto; width: 36px; height: 36px; border-radius: 8px; border: 0; background: transparent; color: var(--kp-muted); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+    </div>
+
+    <div style="display: flex; gap: 28px; padding: 24px 28px">
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+        <label style="display: flex; flex-direction: column; gap: 8px"><span class="lbl">Title</span>
+          <input value="test: compositor Chrome check fails at file level after the Node suite" style="height: 46px; padding: 0 14px; border-radius: 10px; border: 1.5px solid var(--kp-accent); box-shadow: 0 0 0 3px var(--kp-accent-soft); background: var(--kp-surface); color: var(--kp-text); font: 500 17px 'IBM Plex Sans', sans-serif; outline: 0">
+        </label>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; align-items: center; justify-content: space-between"><span class="lbl">Description</span>
+            <div role="tablist" style="display: flex; padding: 3px; border-radius: 8px; background: var(--kp-chip)"><button role="tab" aria-selected="true" style="height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--kp-surface); color: var(--kp-text); font: 500 13px 'IBM Plex Sans', sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,0.12)">Markdown</button><button role="tab" aria-selected="false" style="height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--kp-muted); font: 500 13px 'IBM Plex Sans', sans-serif">Preview</button></div>
+          </div>
+          <div style="height: 344px; overflow: hidden; border: 1px solid var(--kp-line); border-radius: 10px; background: var(--kp-code); padding: 14px 16px; box-sizing: border-box; display: flex; flex-direction: column; font: 400 13px/21px 'IBM Plex Mono', monospace">
+            <div class="ln"><i>1</i><span class="h">## Overview</span></div>
+            <div class="ln"><i>2</i><span></span></div>
+            <div class="ln"><i>3</i><span><span class="c">`host/test/chrome/compositor.test.js`</span> sometimes fails at the file level when <span class="c">`npm test`</span> runs it right after the Node suite, although its one test passes: the summary shows <span class="c">`tests 3, pass 2, fail 1`</span>. Run on its own (<span class="c">`npm run test:chrome`</span>) it has passed every time. A flaky check makes real failures easy to wave away, so find the cause and fix it.</span></div>
+            <div class="ln"><i>4</i><span></span></div>
+            <div class="ln"><i>5</i><span class="h">## Context</span></div>
+            <div class="ln"><i>6</i><span></span></div>
+            <div class="ln"><i>7</i><span>Not part of a milestone plan. Seen twice on 2026-11-28, in full <span class="c">`cd host &amp;&amp; npm test`</span> runs during #82 and #60; both times the Node suite had just finished, and <span class="c">`npm run test:chrome`</span> passed 4 of 4 times right after.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <aside style="width: 272px; flex-shrink: 0; display: flex; flex-direction: column; gap: 22px; padding-left: 28px; border-left: 1px solid var(--kp-line)">
+        <div style="display: flex; flex-direction: column; gap: 8px"><span class="lbl">Status</span>
+          <button style="height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--kp-line); background: var(--kp-surface); color: var(--kp-text); font: 500 14px 'IBM Plex Sans', sans-serif; display: flex; align-items: center; gap: 8px"><span style="width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--kp-planned); box-sizing: border-box"></span>Planned<svg style="margin-left: auto" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px"><span class="lbl">Priority</span>
+          <div role="radiogroup" aria-label="Priority" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 3px; border-radius: 8px; background: var(--kp-chip)">
+            <button role="radio" aria-checked="false" style="height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--kp-muted); font: 500 13px 'IBM Plex Sans', sans-serif">Low</button>
+            <button role="radio" aria-checked="true" style="height: 32px; border: 0; border-radius: 6px; background: var(--kp-surface); color: var(--kp-text); box-shadow: 0 1px 2px rgba(0,0,0,0.14); font: 600 13px 'IBM Plex Sans', sans-serif">Medium</button>
+            <button role="radio" aria-checked="false" style="height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--kp-muted); font: 500 13px 'IBM Plex Sans', sans-serif">High</button>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px"><span class="lbl">Assignees</span>
+          <button style="height: 38px; padding: 0 12px; border-radius: 8px; border: 1px dashed var(--kp-line); background: transparent; color: var(--kp-muted); font: 500 14px 'IBM Plex Sans', sans-serif; display: flex; align-items: center; gap: 8px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Assign</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px"><span class="lbl">Categories</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px">
+            <span style="display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 4px 0 10px; border-radius: 6px; background: var(--kp-chip); font-size: 13px">host<button aria-label="Remove host" style="width: 22px; height: 22px; border: 0; border-radius: 4px; background: transparent; color: var(--kp-muted); display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span>
+            <button style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px dashed var(--kp-line); background: transparent; color: var(--kp-muted); font: 500 13px 'IBM Plex Sans', sans-serif">+ Add</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 10px; padding: 16px 28px; border-top: 1px solid var(--kp-line)">
+      <button class="btn" style="border: 0; background: transparent; color: var(--kp-hi); padding: 0 10px; margin-left: -10px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg>Delete task</button>
+      <button class="btn" style="margin-left: auto; border: 1px solid var(--kp-line); background: var(--kp-surface); color: var(--kp-text)">Cancel</button>
+      <button class="btn" title="Save changes (⌘↵)" aria-keyshortcuts="Meta+Enter" style="border: 0; background: var(--kp-accent); color: var(--kp-on-accent)">Save changes</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

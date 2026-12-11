@@ -1,0 +1,125 @@
+# Frontend redesign plan
+
+## Goal and scope
+
+Reproduce the supplied Knutpunkt design as closely as practical while preserving the
+application's existing behavior. The reference snapshot is in
+[`redesign-reference/`](redesign-reference/): `DESIGN.md` defines behavior, followed
+by the tokens, HTML mockups, and light/dark screenshots. The mockup HTML is not
+production code. Preserve the supplied IBM Plex font license when integrating fonts.
+
+Work on the `redesign` branch. Implement and verify the stages below in dependency
+order; keep the board tasks and this document aligned with implementation decisions.
+Do not merge to `main` until the final acceptance checks pass.
+
+## Approved product decisions
+
+- Keep the existing overflow archive: Done tasks beyond the locally configured visible
+  limit remain Done tasks and appear in the archive view. The current split is by board
+  order, not necessarily age. Do not add a persistent manual-archive action or claim
+  files are moved.
+- Keep confirmation before permanently deleting a task. Do not offer Undo until a
+  backend-backed restore design can preserve the original identity. Delete failure
+  must be visible.
+- Keep appearance, Vim, and Done-count preferences local to the browser. Existing
+  explicit light/dark preferences must migrate without changing appearance; new users
+  default to System. System follows OS changes.
+- Keep the board title backend-persisted and overriding the startup title. Expose the
+  configured default separately if needed for the server-settings mockup; don't present
+  the current effective title as the configured default.
+- Display the current board title and project path but do not add a nonfunctional board
+  switcher. Board discovery and switching are out of scope.
+- Preserve terminal sessions and tabs, workflows, task creation and editing, archive
+  access, keyboard shortcuts, SSE and filesystem-originated updates. Extend the visual
+  language to unmocked surfaces without inventing unsupported actions.
+
+## Stages
+
+1. **Foundation and themes** — Integrate the supplied token palette, assets and fonts;
+   bridge existing Tailwind/shadcn variables. Implement System/Light/Dark and migration,
+   including effective theme for the editor and workflow viewer. Eliminate incompatible
+   Catppuccin and hard-coded styling as surfaces migrate. Account for reduced motion.
+2. **Header and navigation** — Match the wordmark, project identity, filter and actions.
+   Move appearance to Settings, wire Workflows to the existing pane, and retain access to
+   terminals and pinned tabs. Filtering must handle title, number and category without
+   changing persisted ordering; avoid hijacking shortcuts in editable controls.
+3. **Board at rest** — Implement responsive lanes, status dots, counts, lane-specific
+   create actions, empty states and archive entry point. Match card layout, typography
+   and exception-only chips. Preserve task data and existing order and archive semantics.
+4. **Card interactions** — Open cards with click/Enter; implement pointer, touch and
+   keyboard moves, accessible context actions, slot/drag visuals, focus and announcements.
+   Preserve confirmed delete; on move or delete failure communicate the error and offer
+   retry where appropriate. Ensure cancellation and concurrent live updates do not lose
+   or incorrectly reorder tasks, including while filtered.
+5. **Task editor** — Implement the two-column dialog and small-screen adaptation, title
+   focus, Markdown/Preview and priority control; retain create/edit/read-only modes,
+   metadata, Vim escape handling and unsaved-change protection. Add the save shortcut.
+6. **Settings and server settings** — Implement immediate local preference changes,
+   title save on blur, 1–50 validation, system appearance and the grouped read-only
+   server view with copy, warning and retry states. Extend the settings API and OpenAPI
+   if required to distinguish the configured default from the effective title; regenerate
+   frontend types and align affected clients. Show save failures and allow recovery.
+7. **Unmocked surfaces and release verification** — Restyle archive, terminal and
+   workflow surfaces and other visible controls consistently, preserving functionality.
+   Compare screenshots with references, resolve or record differences, and run final
+   integration, accessibility and build checks.
+
+The stages describe dependencies, not necessarily individual commits. Board tasks should
+be small enough to implement and review independently, and identify their prerequisites.
+
+## Board tasks
+
+| Task | Work | Prerequisites |
+| --- | --- | --- |
+| #1 | Tokens, fonts and system appearance | None |
+| #2 | Header and navigation | #1 |
+| #3 | Task filtering | #2; coordinate with #4 and #5 |
+| #4 | Lanes and cards at rest | #1 |
+| #5 | Card interactions | #3 and #4 |
+| #6 | Task editor dialog | #1 |
+| #7 | Configured default board title API | None |
+| #8 | Immediate settings and server settings | #1 and #7 |
+| #9 | Secondary surfaces and release verification | #1–#8 |
+
+## Verification
+
+- After each visual stage compare deterministic screenshots of applicable screens with
+  `redesign-reference/screens/` in both light and dark. Record remaining differences
+  and rationale in the relevant task or review. Verify both forced and system themes.
+- Exercise narrow and wide layouts, scrolling, long titles, empty and populated lanes,
+  loading and server errors. Check focus, screen-reader announcements, keyboard and touch,
+  target sizes, contrast, and `prefers-reduced-motion`.
+- Add focused tests for theme migration, filtering versus underlying order, create/edit,
+  move/cancel/rollback/retry, concurrent updates, confirmation and deletion errors,
+  archive overflow, preference validation, title precedence and server-setting failures.
+- Run `cd frontend && npm test && npm run lint && npm run build`. For backend/API
+  changes run `cd backend && ./gradlew test --no-daemon`, regenerate frontend types with
+  `cd frontend && npm run generate-types`, and validate affected MCP clients.
+- Run `make build` after building the frontend to validate the packaged application;
+  verify the packaged UI and the live board with a real backend, not only mocks.
+- Before merge ensure all redesign tasks are complete, references match or documented
+  differences are accepted, and no existing functionality has regressed.
+
+## Known reference gaps
+
+The supplied design does not specify the populated assignee state, category-add flow,
+board-switcher menu, terminal, workflows, archive dialog, or all responsive layouts.
+Keep existing functionality, follow the shared design principles, and document material
+deviations rather than treating static mockups as complete behavior.
+
+The HTML pages illustrate static states, not full implementations; `theme.js` only
+selects preview themes and error states. The mockups also contain some controls smaller
+than the spec's 40 px touch target. Follow the accessibility requirement rather than
+copying those fixed hit areas, while preserving their visual appearance.
+
+## Stage 1 visual comparison
+
+Compared the running frontend at 1440 × 900 in light and dark against the graphical
+profile and board references. The page colors, Plex fonts and supplied interlocked mark
+use the reference assets and palettes. Existing layouts intentionally remain different:
+the header still has the old controls and no wordmark, the board retains tinted lanes,
+expanded cards, shadows and handles, and the task and settings dialogs use their old
+layouts. These are covered by tasks #2, #4, #5, #6 and #8. The workflow panel was open
+in the mock-API capture and showed a connection error because the separate workflow
+service was not running; its visual integration is covered by #9. The Markdown editor
+now follows the active palette but its complete reference styling belongs to #6.
