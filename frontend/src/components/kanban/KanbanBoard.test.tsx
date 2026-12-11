@@ -13,6 +13,7 @@ vi.mock('@/lib/api', () => ({
     tasks: {
       list: vi.fn(),
       updateStatus: vi.fn(),
+      create: vi.fn(),
     },
   },
 }))
@@ -151,9 +152,9 @@ describe('KanbanBoard', () => {
       renderWithQueryClient(<KanbanBoard />)
 
       await waitFor(() => {
-        // Each column should show count of 1
-        const counts = screen.getAllByText('(1)')
-        expect(counts).toHaveLength(3)
+        expect(screen.getByRole('region', { name: 'Planned, 1 task' })).toBeInTheDocument()
+        expect(screen.getByRole('region', { name: 'Ongoing, 1 task' })).toBeInTheDocument()
+        expect(screen.getByRole('region', { name: 'Done, 1 task' })).toBeInTheDocument()
       })
     })
 
@@ -163,9 +164,9 @@ describe('KanbanBoard', () => {
       renderWithQueryClient(<KanbanBoard />)
 
       await waitFor(() => {
-        expect(screen.getByText('(1)')).toBeInTheDocument() // Planned count
-        const noTasksMessages = screen.getAllByText('No tasks')
-        expect(noTasksMessages).toHaveLength(2) // Ongoing and Done are empty
+        expect(screen.getByRole('region', { name: 'Planned, 1 task' })).toBeInTheDocument()
+        expect(screen.getByText('Nothing in progress')).toBeInTheDocument()
+        expect(screen.getByText('Nothing completed')).toBeInTheDocument()
       })
     })
   })
@@ -188,7 +189,7 @@ describe('KanbanBoard', () => {
       const { container } = renderWithQueryClient(<KanbanBoard />)
 
       await waitFor(() => {
-        const columnsContainer = container.querySelector('.overflow-x-auto')
+        const columnsContainer = container.querySelector('.kp-board-grid')
         expect(columnsContainer).toBeInTheDocument()
       })
     })
@@ -197,7 +198,7 @@ describe('KanbanBoard', () => {
       const { container } = renderWithQueryClient(<KanbanBoard />)
 
       await waitFor(() => {
-        const columnsContainer = container.querySelector('.gap-6')
+        const columnsContainer = container.querySelector('.kp-board-grid')
         expect(columnsContainer).toBeInTheDocument()
       })
     })
@@ -207,7 +208,7 @@ describe('KanbanBoard', () => {
 
       await waitFor(() => {
         const main = container.querySelector('main')
-        expect(main).toHaveClass('p-6')
+        expect(main).toHaveClass('kp-board-main')
       })
     })
   })
@@ -221,16 +222,15 @@ describe('KanbanBoard', () => {
       const { container } = renderWithQueryClient(<KanbanBoard />)
 
       await waitFor(() => {
-        // DndContext should be rendered
-        expect(container.querySelector('[class*="cursor-grab"]')).toBeInTheDocument()
+        expect(container.querySelector('.kp-task-card[aria-roledescription="sortable"]')).toBeInTheDocument()
       })
     })
 
-    it('renders columns in flex layout', async () => {
+    it('renders columns in the board grid', async () => {
       const { container } = renderWithQueryClient(<KanbanBoard />)
 
       await waitFor(() => {
-        const columnsContainer = container.querySelector('.flex.gap-6')
+        const columnsContainer = container.querySelector('.kp-board-grid')
         expect(columnsContainer).toBeInTheDocument()
       })
     })
@@ -268,7 +268,7 @@ describe('KanbanBoard', () => {
       await waitFor(() => {
         expect(screen.getByText('Planned Task')).toBeInTheDocument()
         expect(screen.getByText('Another Planned Task')).toBeInTheDocument()
-        expect(screen.getByText('(2)')).toBeInTheDocument() // Planned count
+        expect(screen.getByRole('region', { name: 'Planned, 2 tasks' })).toBeInTheDocument()
       })
     })
   })
@@ -296,8 +296,9 @@ describe('KanbanBoard', () => {
       renderWithQueryClient(<KanbanBoard />)
 
       await waitFor(() => {
-        const noTasksMessages = screen.getAllByText('No tasks')
-        expect(noTasksMessages).toHaveLength(3) // All three columns
+        expect(screen.getByText('Nothing planned')).toBeInTheDocument()
+        expect(screen.getByText('Nothing in progress')).toBeInTheDocument()
+        expect(screen.getByText('Nothing completed')).toBeInTheDocument()
       })
     })
 
@@ -307,8 +308,7 @@ describe('KanbanBoard', () => {
       renderWithQueryClient(<KanbanBoard />)
 
       await waitFor(() => {
-        const zeroCounts = screen.getAllByText('(0)')
-        expect(zeroCounts).toHaveLength(3)
+        expect(screen.getAllByRole('region', { name: /0 tasks/ })).toHaveLength(3)
       })
     })
   })
@@ -327,9 +327,38 @@ describe('KanbanBoard', () => {
         // Should have main section
         expect(container.querySelector('main')).toBeInTheDocument()
         // Should have three columns
-        const columns = container.querySelectorAll('[class*="min-w-[300px]"]')
+        const columns = container.querySelectorAll('.kp-lane')
         expect(columns).toHaveLength(3)
       })
+    })
+  })
+
+  describe('lane creation', () => {
+    beforeEach(() => {
+      vi.mocked(api.tasks.list).mockResolvedValue(mockTasks)
+      vi.mocked(api.tasks.create).mockResolvedValue(mockTasks[0])
+    })
+
+    it.each([
+      ['Planned', 'planned'],
+      ['Ongoing', 'ongoing'],
+    ])('submits a task created from %s with status %s', async (lane, status) => {
+      const user = userEvent.setup()
+      renderWithQueryClient(<KanbanBoard />)
+      await user.click(await screen.findByRole('button', { name: `Add task to ${lane}` }))
+      await user.click(screen.getByRole('button', { name: 'Create Task' }))
+      await waitFor(() => expect(api.tasks.create).toHaveBeenCalledWith(
+        expect.objectContaining({ status }), expect.any(String)
+      ))
+    })
+
+    it('defaults the header create dialog to planned', async () => {
+      const user = userEvent.setup()
+      renderWithQueryClient(<KanbanBoard createDialogOpen onCreateDialogChange={vi.fn()} />)
+      await user.click(await screen.findByRole('button', { name: 'Create Task' }))
+      await waitFor(() => expect(api.tasks.create).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'planned' }), expect.any(String)
+      ))
     })
   })
 

@@ -144,3 +144,18 @@ tasks onto the board. Drag previews use the complete ordered list without writin
 query cache; drops resolve positions against the latest full list, including hidden cards.
 Light and dark filtered-board captures retain the stage 2 header treatment; lane and card
 visual differences remain scheduled for #4 and #5.
+
+## Stage 4 board comparison
+
+Compared the board at 1440 × 900 in light and dark with the supplied board screenshots.
+Neutral lanes, status indicators, counts, compact Done cards, chips and the overflow
+entry follow the reference. The captures use mock task data rather than the screenshot's
+project; the approved non-switching project identity and 40 px controls remain different.
+At 360 px the lanes retain a 300 px minimum and scroll horizontally. Long titles clamp
+to three lines, chips wrap and each lane scrolls independently; empty and overflowing
+lanes were also checked. The archive remains the existing ordered Done overflow.
+
+Click, Enter, mouse drag, keyboard drag/cancel and touch long-press/scroll remain usable
+without visible card handles. The full interaction treatment, context actions, feedback
+and error handling remain in #5; the existing editor and archive dialog styling remain
+for #6 and #9.

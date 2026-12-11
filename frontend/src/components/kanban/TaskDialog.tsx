@@ -42,6 +42,7 @@ interface TaskDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   readOnly?: boolean
+  initialStatus?: TaskStatus
 }
 
 const DEFAULT_FORM_DATA = {
@@ -80,7 +81,7 @@ export function TaskDialog(props: TaskDialogProps) {
   return <TaskDialogContent key={`${props.mode}:${props.task?.id ?? ''}`} {...props} />
 }
 
-function TaskDialogContent({ mode, task, open, onOpenChange, readOnly = false }: TaskDialogProps) {
+function TaskDialogContent({ mode, task, open, onOpenChange, readOnly = false, initialStatus = 'planned' }: TaskDialogProps) {
   const queryClient = useQueryClient()
   const [settings] = useSettings()
   const editorRef = useRef<MarkdownEditorRef>(null)
@@ -102,7 +103,7 @@ function TaskDialogContent({ mode, task, open, onOpenChange, readOnly = false }:
         categories: task.categories,
       }
     }
-    return { ...DEFAULT_FORM_DATA }
+    return { ...DEFAULT_FORM_DATA, status: initialStatus }
   }
 
   const [initialFormData] = useState(getInitialFormData)

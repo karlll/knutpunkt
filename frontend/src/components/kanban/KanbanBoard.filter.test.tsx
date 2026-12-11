@@ -117,8 +117,8 @@ describe('filtered board', () => {
     ]
     const user = userEvent.setup()
     const { queryClient, rerender } = setup(tasks, 'needle')
-    const archiveButton = await screen.findByRole('button', { name: /view 1 archived task/i })
-    expect(screen.getByText('Done').parentElement).toHaveTextContent('(1)')
+    const archiveButton = await screen.findByRole('button', { name: '1 archived' })
+    expect(screen.getByRole('region', { name: 'Done, 1 task' })).toBeInTheDocument()
     expect(screen.queryByText('Needle in archive')).not.toBeInTheDocument()
     await user.click(archiveButton)
     expect(within(screen.getByRole('dialog')).getByText('Needle in archive')).toBeInTheDocument()
@@ -132,7 +132,7 @@ describe('filtered board', () => {
     })
     rerender(<KanbanBoard filter="second" />)
     expect(screen.queryByText('Second')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /view 1 archived task/i }))
+    await user.click(screen.getByRole('button', { name: '1 archived' }))
     expect(within(screen.getByRole('dialog')).getByText('Second')).toBeInTheDocument()
   })
 

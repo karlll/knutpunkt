@@ -2,16 +2,22 @@ import { useState, useMemo, useRef } from 'react'
 import {
   DndContext,
   DragOverlay,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
   closestCorners,
+  useSensor,
+  useSensors,
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
   type DropAnimation,
   defaultDropAnimationSideEffects,
 } from '@dnd-kit/core'
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { KanbanColumn } from './KanbanColumn'
-import { TaskCard } from './TaskCard'
+import { TaskCardPreview } from './TaskCard'
 import { TaskDialog } from './TaskDialog'
 import { api, type Task, type TaskStatus } from '@/lib/api'
 import { applyDragResult, type DragPosition } from './dndLogic'
@@ -19,6 +25,7 @@ import { useSettings } from '@/hooks/useSettings'
 import { useTaskEvents } from '@/contexts/taskEvents'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { WorkflowViewerPane } from '@/components/workflow/WorkflowViewerPane'
+import './kanban.css'
 
 const COLUMNS: { status: TaskStatus; title: string }[] = [
   { status: 'planned', title: 'Planned' },
@@ -83,9 +90,18 @@ interface KanbanBoardProps {
 export function KanbanBoard({ createDialogOpen = false, onCreateDialogChange, filter = '' }: KanbanBoardProps) {
   const [activeId, setActiveId] = useState<string | null>(null)
   const [dragTarget, setDragTarget] = useState<string | null>(null)
+  const [laneCreateStatus, setLaneCreateStatus] = useState<TaskStatus | null>(null)
   const dragTargetRef = useRef<string | null>(null)
   const queryClient = useQueryClient()
   const [settings] = useSettings()
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 300, tolerance: 5 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space'] },
+    })
+  )
 
   // Access trackMutation for deduplication
   const { trackMutation } = useTaskEvents()
@@ -95,7 +111,7 @@ export function KanbanBoard({ createDialogOpen = false, onCreateDialogChange, fi
     {
       n: () => onCreateDialogChange?.(true),
     },
-    { enabled: !createDialogOpen }
+    { enabled: !createDialogOpen && laneCreateStatus === null }
   )
 
   // Fetch all tasks
@@ -105,7 +121,6 @@ export function KanbanBoard({ createDialogOpen = false, onCreateDialogChange, fi
   })
 
   // Mutation for updating task order (and optionally status)
-  // Note: Optimistic updates are handled in handleDragEnd, not here
   const updateTaskOrderMutation = useMutation({
     mutationFn: ({
       id,
@@ -214,8 +229,9 @@ export function KanbanBoard({ createDialogOpen = false, onCreateDialogChange, fi
   }
   return (
     <div className="relative flex-1 flex flex-col overflow-hidden">
-      <main className="flex-1 overflow-hidden p-6">
+      <main className="kp-board-main">
         <DndContext
+          sensors={sensors}
           collisionDetection={closestCorners}
           onDragStart={handleDragStart}
           onDragOver={handleDragOver}
@@ -226,36 +242,40 @@ export function KanbanBoard({ createDialogOpen = false, onCreateDialogChange, fi
             dragTargetRef.current = null
           }}
         >
-          <div className="flex gap-6 h-full overflow-x-auto pb-4">
-            {/* Kanban columns */}
-            <div className="flex gap-6 flex-shrink-0">
-              {COLUMNS.map((column) => (
-                <KanbanColumn
-                  key={column.status}
-                  status={column.status}
-                  title={column.title}
-                  tasks={tasksByStatus[column.status]}
-                  filter={filter}
-                  maxVisibleTasks={column.status === 'done' ? settings.maxDoneTasksVisible : undefined}
-                />
-              ))}
-            </div>
+          <div className="kp-board-grid">
+            {COLUMNS.map((column) => (
+              <KanbanColumn
+                key={column.status}
+                status={column.status}
+                title={column.title}
+                tasks={tasksByStatus[column.status]}
+                filter={filter}
+                maxVisibleTasks={column.status === 'done' ? settings.maxDoneTasksVisible : undefined}
+                onCreateTask={setLaneCreateStatus}
+              />
+            ))}
           </div>
 
           <DragOverlay dropAnimation={dropAnimationConfig}>
-            {activeTask ? <TaskCard task={activeTask} /> : null}
+            {activeTask ? <TaskCardPreview task={activeTask} /> : null}
           </DragOverlay>
         </DndContext>
       </main>
 
-      {/* Workflow Viewer Pane - Fixed position, slides in from right */}
       <WorkflowViewerPane />
 
       {/* Create task dialog */}
       <TaskDialog
         mode="create"
-        open={createDialogOpen}
-        onOpenChange={onCreateDialogChange || (() => {})}
+        open={createDialogOpen || laneCreateStatus !== null}
+        initialStatus={laneCreateStatus ?? 'planned'}
+        onOpenChange={(open) => {
+          if (laneCreateStatus !== null) {
+            if (!open) setLaneCreateStatus(null)
+          } else {
+            onCreateDialogChange?.(open)
+          }
+        }}
       />
     </div>
   )
