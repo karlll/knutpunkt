@@ -190,3 +190,54 @@ The existing CodeMirror fold controls and optional Vim indicator remain visible.
 assignees, category entry and read-only archive access extend the unmocked states.
 Controls are enlarged where practical for touch, so chips and actions may occupy more
 space than in the mockup. Deletion retains the approved confirmation without Undo.
+
+## Task #9 release verification in progress
+
+The archive and terminal dialogs now use the shared surface tokens and fit narrow
+viewports. The archive table scrolls horizontally on narrow screens to retain its
+columns. Tabs scroll horizontally, and the workflow pane starts collapsed on narrow
+screens but can still be opened from the header. The terminal session list reports a
+load failure and offers retry rather than presenting it as an empty list.
+
+The packaged application was exercised against an isolated real backend using Chrome.
+At 1440 × 900 the settings and server-settings normal and error views were compared
+with their light and dark references. Intentional differences include showing both
+effective and configured titles, additional terminal and SSE settings, and archive
+overflow wording. Settings are vertically centered rather than positioned at the
+reference's fixed top offset; the server dialog remains nested above Settings and its
+scrim is consequently darker. The settings switch and some spacing differ from the
+reference. These remaining visual differences have not been accepted.
+
+At 360 × 740, with reduced motion and touch enabled, the archive, terminal session
+picker and workflow pane opened; the keyboard filter shortcut also worked. The
+workflow service was unavailable, so only its network-error state and navigation
+were checked, not a live workflow. On the isolated board, an API-created task
+appeared through SSE; filtering, keyboard-menu movement, and confirmed deletion
+worked. Archive overflow appeared after a refresh. System light and dark appearance,
+Done-limit validation, and server-settings load failure and retry were exercised.
+
+Release blockers and remaining work:
+
+- Editing an existing Markdown task on disk invalidated the backend cache, but the
+  open board did not update. The frontend subscribes to task events, not the
+  separate filesystem event stream. A refresh showed the edit.
+- A failed title save triggered by closing Settings discarded the unsaved title
+  without showing the failure on reopening. Preserve the draft and make the failure
+  visible and recoverable before release.
+- A rapid sequence of API task creations did not show the full archive overflow
+  until refresh; investigate event/refetch ordering.
+- Verify live terminal sessions and pinned tabs, a running workflow service, touch
+  moves, the remaining reference screens, and accessibility and failure scenarios.
+  Complete and obtain acceptance of the visual comparison before closing #9.
+
+Checks run during this stage:
+
+- `cd frontend && npm test`: passed (384 tests).
+- `cd frontend && npm run lint`: passed.
+- `cd backend && ./gradlew test --no-daemon`: passed.
+- `cd mcp-server && npm run build`: passed.
+- `make build`: passed (including frontend production build and packaged JAR).
+
+The initial frontend test run on Node 26 failed because Node supplied an undefined
+`localStorage` to jsdom; test setup now provides an in-memory implementation only
+when it is unavailable. The production stores continue using browser storage.

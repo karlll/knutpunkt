@@ -43,7 +43,7 @@ describe('ArchiveDialog', () => {
       <ArchiveDialog tasks={tasks} open={true} onOpenChange={onOpenChange} />
     )
 
-    expect(screen.getByText('Viewing 3 archived tasks from the done column.')).toBeInTheDocument()
+    expect(screen.getByText("3 Done tasks beyond the board's visible limit.")).toBeInTheDocument()
   })
 
   it('displays single task message correctly', () => {
@@ -54,7 +54,7 @@ describe('ArchiveDialog', () => {
       <ArchiveDialog tasks={tasks} open={true} onOpenChange={onOpenChange} />
     )
 
-    expect(screen.getByText('Viewing 1 archived task from the done column.')).toBeInTheDocument()
+    expect(screen.getByText("1 Done task beyond the board's visible limit.")).toBeInTheDocument()
   })
 
   it('renders table headers', () => {

@@ -109,6 +109,17 @@ describe('TerminalDialog', () => {
       expect(screen.getByRole('button', { name: 'Create Session' })).toBeInTheDocument()
     })
 
+    it('shows a retryable error instead of an empty state when loading fails', async () => {
+      mockListSessions.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([])
+      const user = userEvent.setup()
+      renderWithQueryClient(<TerminalDialog open={true} onOpenChange={mockOnOpenChange} />)
+
+      expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load terminal sessions.")
+      expect(screen.queryByText('No Active Sessions')).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Try again' }))
+      expect(await screen.findByText('No Active Sessions')).toBeInTheDocument()
+    })
+
     it('passes taskId to Terminal component when creating new session', async () => {
       renderWithQueryClient(<TerminalDialog open={true} onOpenChange={mockOnOpenChange} taskId="test-task-123" />)
 

@@ -25,6 +25,7 @@ import { Trash2, Pencil, Pin } from 'lucide-react'
 import { Terminal } from './Terminal'
 import { api } from '@/lib/api'
 import { useTerminalStore } from '@/stores/terminalStore'
+import '../kanban/secondary-surfaces.css'
 
 interface TerminalDialogProps {
   open: boolean
@@ -45,7 +46,7 @@ export function TerminalDialog({ open, onOpenChange, taskId, onSwitchToTab }: Te
   const [newSessionName, setNewSessionName] = useState('')
 
   // Query for active terminal sessions
-  const { data: sessions } = useQuery({
+  const { data: sessions, isPending: sessionsLoading, isError: sessionsError, refetch } = useQuery({
     queryKey: ['terminalSessions'],
     queryFn: () => api.terminal.listSessions(),
     enabled: open,
@@ -143,21 +144,28 @@ export function TerminalDialog({ open, onOpenChange, taskId, onSwitchToTab }: Te
 
   // Determine which view to show
   const hasNoSessions = !sessions || sessions.length === 0
-  const showEmptyState = hasNoSessions && !isCreatingNewSession
+  const showEmptyState = !sessionsLoading && !sessionsError && hasNoSessions && !isCreatingNewSession
   const showSessionPicker = sessions && sessions.length > 0 && !selectedSessionId && !isCreatingNewSession
   const showTerminal = !showEmptyState && !showSessionPicker
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl h-[600px] flex flex-col">
-        <DialogHeader>
+      <DialogContent className="kp-secondary-dialog kp-terminal-dialog max-w-4xl flex flex-col">
+        <DialogHeader className="kp-secondary-header">
           <DialogTitle>Terminal</DialogTitle>
           <DialogDescription className="sr-only">
             Interactive terminal session with real-time command execution
           </DialogDescription>
         </DialogHeader>
 
-        {showEmptyState ? (
+        {sessionsLoading && !sessions ? (
+          <div className="kp-terminal-state" role="status">Loading sessions...</div>
+        ) : sessionsError && !sessions ? (
+          <div className="kp-terminal-state" role="alert">
+            <p>Couldn&apos;t load terminal sessions.</p>
+            <Button variant="outline" onClick={() => void refetch()}>Try again</Button>
+          </div>
+        ) : showEmptyState ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8">
             <h3 className="text-lg font-semibold">No Active Sessions</h3>
             <p className="text-sm text-muted-foreground text-center max-w-md">

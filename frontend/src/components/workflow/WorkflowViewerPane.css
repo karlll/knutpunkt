@@ -1,5 +1,12 @@
 .kp-workflow-pane {
   width: calc(100% - 40px);
+  background: var(--kp-surface);
+  border-color: var(--kp-line);
+  box-shadow: var(--kp-shadow-dialog);
+}
+
+.kp-workflow-pane > div:last-child {
+  padding-top: 20px;
 }
 
 @media (min-width: 900px) {

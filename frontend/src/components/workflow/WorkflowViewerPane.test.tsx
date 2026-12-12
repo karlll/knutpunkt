@@ -259,6 +259,15 @@ describe('Responsive behavior', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockStoreState.isExpanded = true
+    global.innerWidth = 1024
+  })
+
+  it('starts collapsed on a narrow screen', () => {
+    const previousWidth = window.innerWidth
+    global.innerWidth = 360
+    render(<WorkflowViewerPane />)
+    expect(mockSetExpanded).toHaveBeenCalledWith(false)
+    global.innerWidth = previousWidth
   })
 
   it('auto-collapses when window resized below 900px', () => {

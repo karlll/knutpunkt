@@ -18,6 +18,7 @@ import {
 import { TaskDialog } from './TaskDialog'
 import type { Task } from '@/lib/api'
 import { ChevronLeft, ChevronRight, Eye } from 'lucide-react'
+import './secondary-surfaces.css'
 
 interface ArchiveDialogProps {
   tasks: Task[]
@@ -81,15 +82,15 @@ export function ArchiveDialog({ tasks, open, onOpenChange }: ArchiveDialogProps)
   return (
     <>
       <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent size="2xl" className="max-h-[90vh] overflow-hidden flex flex-col">
-          <DialogHeader>
+        <DialogContent size="2xl" className="kp-secondary-dialog kp-archive-dialog">
+          <DialogHeader className="kp-secondary-header">
             <DialogTitle>Archived Tasks</DialogTitle>
             <DialogDescription>
-              Viewing {sortedTasks.length} archived task{sortedTasks.length !== 1 ? 's' : ''} from the done column.
+              {sortedTasks.length} Done task{sortedTasks.length !== 1 ? 's' : ''} beyond the board&apos;s visible limit.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex-1 overflow-auto">
+          <div className="kp-archive-table">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -123,7 +124,7 @@ export function ArchiveDialog({ tasks, open, onOpenChange }: ArchiveDialogProps)
                           size="sm"
                           variant="ghost"
                           onClick={() => handleViewTask(task)}
-                          className="h-8 w-8 p-0"
+                          className="h-10 w-10 p-0"
                         >
                           <Eye className="h-4 w-4" />
                           <span className="sr-only">View task</span>

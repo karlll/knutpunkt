@@ -20,6 +20,10 @@ export function WorkflowViewerPane({ apiBaseUrl = 'http://127.0.0.1:8081' }: Wor
   const setExpanded = useWorkflowPaneStore((state) => state.setExpanded)
   const toggleExpanded = useWorkflowPaneStore((state) => state.toggleExpanded)
 
+  useEffect(() => {
+    if (window.innerWidth < 900) setExpanded(false)
+  }, [setExpanded])
+
   // Auto-collapse on small screens
   useEffect(() => {
     const handleResize = () => {
