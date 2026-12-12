@@ -16,6 +16,11 @@ class SettingsService(
                 description = "Application title"
             ),
             Setting(
+                key = "title.default",
+                value = config.title,
+                description = "Configured startup title"
+            ),
+            Setting(
                 key = "server.port",
                 value = config.port.toString(),
                 description = "Server port"

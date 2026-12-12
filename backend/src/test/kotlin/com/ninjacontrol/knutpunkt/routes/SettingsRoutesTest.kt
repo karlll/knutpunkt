@@ -64,6 +64,7 @@ class SettingsRoutesTest {
         val titleSetting = settingsResponse.settings.find { it.key == "title" }
         assertNotNull(titleSetting)
         assertEquals("Knutpunkt", titleSetting.value)
+        assertEquals("Knutpunkt", settingsResponse.settings.find { it.key == "title.default" }?.value)
     }
 
     @Test
@@ -94,6 +95,7 @@ class SettingsRoutesTest {
         val settingsResponse = json.decodeFromString<SettingsResponse>(getResponse.bodyAsText())
         val titleSetting = settingsResponse.settings.find { it.key == "title" }
         assertEquals("My Project", titleSetting?.value)
+        assertEquals("Knutpunkt", settingsResponse.settings.find { it.key == "title.default" }?.value)
     }
 
     @Test
@@ -150,12 +152,15 @@ class SettingsRoutesTest {
         }
 
         val json = Json { ignoreUnknownKeys = true }
-        val updateRequest = UpdateSettingRequest(key = "server.port", value = "9090")
-        val response = client.put("/api/v1/settings") {
-            contentType(ContentType.Application.Json)
-            setBody(json.encodeToString(UpdateSettingRequest.serializer(), updateRequest))
+        for (key in listOf("server.port", "title.default")) {
+            val updateRequest = UpdateSettingRequest(key = key, value = "changed")
+            val response = client.put("/api/v1/settings") {
+                contentType(ContentType.Application.Json)
+                setBody(json.encodeToString(UpdateSettingRequest.serializer(), updateRequest))
+            }
+            assertEquals(HttpStatusCode.BadRequest, response.status)
         }
-
-        assertEquals(HttpStatusCode.BadRequest, response.status)
+        assertNull(stateService.getTitle())
+        assertEquals("Knutpunkt", settingsService.getSettings().settings.find { it.key == "title.default" }?.value)
     }
 }
