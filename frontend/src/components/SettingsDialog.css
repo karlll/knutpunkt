@@ -1,0 +1,348 @@
+.kp-settings-dialog {
+  max-height: calc(100vh - 32px);
+  gap: 0;
+  padding: 0;
+  border-radius: var(--kp-radius-card);
+}
+
+.kp-settings-header {
+  min-height: 68px;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px 16px 28px;
+  border-bottom: 1px solid var(--kp-line);
+  text-align: left;
+}
+
+.kp-settings-header [data-slot="description"],
+.kp-settings-header > p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.kp-settings-body {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 28px 8px;
+}
+
+.kp-settings-row {
+  display: flex;
+  min-height: 70px;
+  align-items: center;
+  gap: 24px;
+  border-bottom: 1px solid var(--kp-line);
+}
+
+.kp-settings-label {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kp-settings-label label,
+.kp-settings-label > label {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.kp-settings-label p {
+  margin: 0;
+  color: var(--kp-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.kp-settings-row > input {
+  width: 200px;
+  height: 38px;
+}
+
+.kp-theme-segment {
+  display: flex;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--kp-chip);
+}
+
+.kp-theme-segment button {
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--kp-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.kp-theme-segment button[aria-checked="true"] {
+  background: var(--kp-surface);
+  color: var(--kp-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+.kp-done-stepper {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid var(--kp-line);
+  border-radius: 8px;
+}
+
+.kp-done-stepper-error {
+  border-color: var(--kp-hi);
+}
+
+.kp-done-stepper button {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--kp-text);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.kp-done-stepper input {
+  width: 48px;
+  height: 40px;
+  border: 0;
+  border-left: 1px solid var(--kp-line);
+  border-right: 1px solid var(--kp-line);
+  border-radius: 0;
+  text-align: center;
+  font-family: var(--kp-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.kp-settings-label .kp-settings-error {
+  color: var(--kp-hi);
+}
+
+.kp-settings-error {
+  margin: 8px 0;
+  color: var(--kp-hi);
+  font-size: 13px;
+}
+
+.kp-server-settings-link {
+  display: flex;
+  min-height: 70px;
+  align-items: center;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--kp-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.kp-server-settings-link > span:first-child {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kp-server-settings-link b {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.kp-server-settings-link span span {
+  color: var(--kp-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .kp-settings-dialog {
+    width: calc(100vw - 24px);
+  }
+
+  .kp-settings-header {
+    padding-left: 20px;
+  }
+
+  .kp-settings-body {
+    padding-inline: 20px;
+  }
+
+  .kp-settings-row {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 12px 0;
+  }
+
+  .kp-settings-row > input,
+  .kp-theme-segment {
+    width: 100%;
+  }
+
+  .kp-theme-segment button {
+    flex: 1;
+  }
+}
+
+.kp-server-header {
+  min-height: 68px;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px 16px 16px;
+  border-bottom: 1px solid var(--kp-line);
+  text-align: left;
+}
+
+.kp-server-back {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--kp-muted);
+  cursor: pointer;
+}
+
+.kp-server-body {
+  min-height: 0;
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 18px 28px 22px;
+}
+
+.kp-server-intro,
+.kp-server-loading {
+  margin: 0;
+  color: var(--kp-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.kp-server-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 40px 28px 44px;
+}
+
+.kp-server-error strong {
+  font-size: 15px;
+}
+
+.kp-server-error span {
+  color: var(--kp-muted);
+  font-size: 14px;
+}
+
+.kp-server-error button {
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 0 16px;
+  border: 1px solid var(--kp-line);
+  border-radius: 8px;
+  background: var(--kp-surface);
+  color: var(--kp-text);
+  cursor: pointer;
+}
+
+.kp-server-group h3 {
+  margin: 0 0 2px;
+  color: var(--kp-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.kp-server-group dl {
+  margin: 0;
+}
+
+.kp-server-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 50px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--kp-line);
+}
+
+.kp-server-row:last-child {
+  border-bottom: 0;
+}
+
+.kp-server-row dt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.kp-server-row dt code,
+.kp-server-row dt small {
+  color: var(--kp-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.kp-server-row dt code {
+  font-family: var(--kp-font-mono);
+}
+
+.kp-server-row dd {
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--kp-font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.kp-server-value {
+  max-width: 300px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.kp-copy-button {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--kp-muted);
+  cursor: pointer;
+}
+
+.kp-host-warning {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--kp-hi-bg);
+  color: var(--kp-hi);
+  font-family: var(--kp-font-sans);
+  font-size: 12px;
+  font-weight: 500;
+}
