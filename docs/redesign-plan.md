@@ -215,15 +215,14 @@ were checked, not a live workflow. On the isolated board, an API-created task
 appeared through SSE; filtering, keyboard-menu movement, and confirmed deletion
 worked. Archive overflow appeared after a refresh. System light and dark appearance,
 Done-limit validation, and server-settings load failure and retry were exercised.
+A failed title save triggered by closing Settings now keeps the draft visible and
+offers retry or explicit discard; closing waits for a pending title save.
 
 Release blockers and remaining work:
 
 - Editing an existing Markdown task on disk invalidated the backend cache, but the
   open board did not update. The frontend subscribes to task events, not the
   separate filesystem event stream. A refresh showed the edit.
-- A failed title save triggered by closing Settings discarded the unsaved title
-  without showing the failure on reopening. Preserve the draft and make the failure
-  visible and recoverable before release.
 - A rapid sequence of API task creations did not show the full archive overflow
   until refresh; investigate event/refetch ordering.
 - Verify live terminal sessions and pinned tabs, a running workflow service, touch

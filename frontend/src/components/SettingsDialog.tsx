@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Dialog,
@@ -12,7 +12,7 @@ import { Switch } from '@/components/ui/switch'
 import { Input } from '@/components/ui/input'
 import { useSettings, type AppSettings } from '@/hooks/useSettings'
 import { BackendSettingsDialog } from './BackendSettingsDialog'
-import { api } from '@/lib/api'
+import { api, type SettingsResponse } from '@/lib/api'
 import { useThemeStore, type Theme } from '@/stores/themeStore'
 import './SettingsDialog.css'
 
@@ -27,14 +27,17 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   const [titleValue, setTitleValue] = useState('')
   const [doneValue, setDoneValue] = useState(String(settings.maxDoneTasksVisible))
   const [doneError, setDoneError] = useState(false)
-  const [titleError, setTitleError] = useState(false)
+  const [titleError, setTitleError] = useState<'empty' | 'save' | null>(null)
   const [titleDirty, setTitleDirty] = useState(false)
+  const titleDirtyRef = useRef(false)
+  const titleSavingRef = useRef(false)
+  const closeAfterTitleSaveRef = useRef(false)
   const [backendSettingsOpen, setBackendSettingsOpen] = useState(false)
   const theme = useThemeStore((state) => state.theme)
   const setTheme = useThemeStore((state) => state.setTheme)
   const queryClient = useQueryClient()
 
-  const { data: backendSettings } = useQuery({
+  const { data: backendSettings, isError: settingsLoadError, refetch: refetchSettings } = useQuery({
     queryKey: ['backendSettings'],
     queryFn: () => api.settings.get(),
     staleTime: 5 * 60 * 1000,
@@ -42,11 +45,29 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
 
   const titleMutation = useMutation({
     mutationFn: (newTitle: string) => api.settings.update('title', newTitle),
-    onSuccess: () => {
-      setTitleError(false)
-      queryClient.invalidateQueries({ queryKey: ['backendSettings'] })
+    onSuccess: (_result, savedTitle) => {
+      titleSavingRef.current = false
+      titleDirtyRef.current = false
+      setTitleDirty(false)
+      setTitleValue(savedTitle)
+      setTitleError(null)
+      queryClient.setQueryData<SettingsResponse>(['backendSettings'], (current) => current && ({
+        ...current,
+        settings: current.settings.map((setting) =>
+          setting.key === 'title' ? { ...setting, value: savedTitle } : setting
+        ),
+      }))
+      void queryClient.invalidateQueries({ queryKey: ['backendSettings'] })
+      if (closeAfterTitleSaveRef.current) {
+        closeAfterTitleSaveRef.current = false
+        onOpenChange(false)
+      }
     },
-    onError: () => setTitleError(true),
+    onError: () => {
+      titleSavingRef.current = false
+      closeAfterTitleSaveRef.current = false
+      setTitleError('save')
+    },
   })
 
   const backendTitle =
@@ -56,11 +77,8 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   useEffect(() => {
     if (open) {
       setFormData(settings)
-      setTitleValue(backendTitle)
       setDoneValue(String(settings.maxDoneTasksVisible))
       setDoneError(false)
-      setTitleError(false)
-      setTitleDirty(false)
     }
     // Only re-initialize when dialog opens, not when backend data re-fetches
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -90,18 +108,49 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
     handleMaxTasksChange(String(Math.max(1, Math.min(50, current + delta))))
   }
 
-  const saveTitle = () => {
-    const nextTitle = titleValue.trim()
-    if (!nextTitle) {
-      setTitleError(true)
+  const saveTitle = (closeAfterSave = false) => {
+    if (titleSavingRef.current) {
+      if (closeAfterSave) closeAfterTitleSaveRef.current = true
       return
     }
-    if (nextTitle !== backendTitle) titleMutation.mutate(nextTitle)
+    if (!titleDirtyRef.current) {
+      if (closeAfterSave) onOpenChange(false)
+      return
+    }
+    const nextTitle = titleValue.trim()
+    if (!nextTitle) {
+      setTitleError('empty')
+      return
+    }
+    if (nextTitle === backendTitle) {
+      titleDirtyRef.current = false
+      setTitleDirty(false)
+      setTitleValue(backendTitle)
+      setTitleError(null)
+      if (closeAfterSave) onOpenChange(false)
+      return
+    }
+    closeAfterTitleSaveRef.current = closeAfterSave
+    titleSavingRef.current = true
+    setTitleError(null)
+    titleMutation.mutate(nextTitle)
+  }
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) onOpenChange(true)
+    else saveTitle(true)
+  }
+
+  const discardTitle = () => {
+    titleDirtyRef.current = false
+    setTitleDirty(false)
+    setTitleValue(backendTitle)
+    setTitleError(null)
   }
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="kp-settings-dialog sm:max-w-[640px]">
           <DialogHeader className="kp-settings-header">
             <DialogTitle>Settings</DialogTitle>
@@ -119,17 +168,35 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
                 type="text"
                 value={titleValue}
                 onChange={(event) => {
+                  titleDirtyRef.current = true
                   setTitleDirty(true)
                   setTitleValue(event.target.value)
                 }}
-                onBlur={saveTitle}
-                aria-invalid={titleError}
+                onBlur={() => saveTitle()}
+                readOnly={titleMutation.isPending}
+                disabled={!backendSettings}
+                aria-invalid={titleError !== null}
+                aria-describedby={titleError ? 'title-save-error' : undefined}
               />
             </div>
             {titleError && (
-              <p className="kp-settings-error" role="alert">
-                Couldn&apos;t save the board title. Check the server and try again.
-              </p>
+              <div className="kp-settings-error">
+                <p id="title-save-error" role="alert">
+                  {titleError === 'empty'
+                    ? 'Enter a board title.'
+                    : "Couldn't save the board title. Check the server and try again."}
+                </p>
+                {titleError === 'save' && (
+                  <button type="button" onClick={() => saveTitle()}>Try again</button>
+                )}
+                <button type="button" onClick={discardTitle}>Discard title change</button>
+              </div>
+            )}
+            {settingsLoadError && !backendSettings && (
+              <div className="kp-settings-error">
+                <p role="alert">Couldn&apos;t load the board title.</p>
+                <button type="button" onClick={() => void refetchSettings()}>Try again</button>
+              </div>
             )}
 
             <div className="kp-settings-row">

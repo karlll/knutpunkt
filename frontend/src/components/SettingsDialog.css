@@ -133,6 +133,17 @@
   font-size: 13px;
 }
 
+.kp-settings-error p {
+  margin: 0;
+}
+
+.kp-settings-error button {
+  min-height: 40px;
+  margin-right: 16px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .kp-server-settings-link {
   display: flex;
   min-height: 70px;
