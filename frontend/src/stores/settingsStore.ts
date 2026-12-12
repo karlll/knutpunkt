@@ -29,15 +29,7 @@ export const useSettingsStore = create<SettingsStore>()(
     }),
     {
       name: 'knutpunkt-settings',
-      storage: createJSONStorage(() =>
-        typeof localStorage !== 'undefined'
-          ? localStorage
-          : {
-              getItem: () => null,
-              setItem: () => {},
-              removeItem: () => {},
-            }
-      ),
+      storage: createJSONStorage(() => localStorage),
     }
   )
 )

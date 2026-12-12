@@ -22,15 +22,7 @@ export const useThemeStore = create<ThemeStore>()(
     }),
     {
       name: 'knutpunkt-theme',
-      storage: createJSONStorage(() =>
-        typeof localStorage !== 'undefined'
-          ? localStorage
-          : {
-              getItem: () => null,
-              setItem: () => {},
-              removeItem: () => {},
-            }
-      ),
+      storage: createJSONStorage(() => localStorage),
     }
   )
 )
