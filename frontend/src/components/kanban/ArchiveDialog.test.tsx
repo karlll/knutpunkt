@@ -28,7 +28,7 @@ describe('ArchiveDialog', () => {
       <ArchiveDialog tasks={tasks} open={true} onOpenChange={onOpenChange} />
     )
 
-    expect(screen.getByText('Archived Tasks')).toBeInTheDocument()
+    expect(screen.getByText('Archived tasks')).toBeInTheDocument()
   })
 
   it('displays task count in description', () => {
@@ -43,7 +43,7 @@ describe('ArchiveDialog', () => {
       <ArchiveDialog tasks={tasks} open={true} onOpenChange={onOpenChange} />
     )
 
-    expect(screen.getByText('Viewing 3 archived tasks from the done column.')).toBeInTheDocument()
+    expect(screen.getByText("3 Done tasks beyond the board's visible limit.")).toBeInTheDocument()
   })
 
   it('displays single task message correctly', () => {
@@ -54,7 +54,7 @@ describe('ArchiveDialog', () => {
       <ArchiveDialog tasks={tasks} open={true} onOpenChange={onOpenChange} />
     )
 
-    expect(screen.getByText('Viewing 1 archived task from the done column.')).toBeInTheDocument()
+    expect(screen.getByText("1 Done task beyond the board's visible limit.")).toBeInTheDocument()
   })
 
   it('renders table headers', () => {
@@ -68,7 +68,7 @@ describe('ArchiveDialog', () => {
     expect(screen.getByText('Task #')).toBeInTheDocument()
     expect(screen.getByText('Title')).toBeInTheDocument()
     expect(screen.getByText('Status')).toBeInTheDocument()
-    expect(screen.getByText('Last Updated')).toBeInTheDocument()
+    expect(screen.getByText('Last updated')).toBeInTheDocument()
     expect(screen.getByText('Actions')).toBeInTheDocument()
   })
 
@@ -204,6 +204,20 @@ describe('ArchiveDialog', () => {
     expect(screen.getByText('#15')).toBeInTheDocument()
     // Should not show task 10
     expect(screen.queryByText('#10')).not.toBeInTheDocument()
+  })
+
+  it('keeps archive results visible when live changes remove the current page', async () => {
+    const user = userEvent.setup()
+    const tasks = Array.from({ length: 15 }, (_, i) =>
+      createMockTask({ id: String(i + 1), number: i + 1, title: `Task ${i + 1}` })
+    )
+    const { rerender } = render(<ArchiveDialog tasks={tasks} open onOpenChange={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: /next/i }))
+    expect(screen.getByText('#11')).toBeInTheDocument()
+
+    rerender(<ArchiveDialog tasks={tasks.slice(0, 5)} open onOpenChange={vi.fn()} />)
+    expect(screen.getByText('#1')).toBeInTheDocument()
+    expect(screen.queryByText('No archived tasks found')).not.toBeInTheDocument()
   })
 
   it('navigates back to previous page', async () => {

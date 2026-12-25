@@ -1,0 +1,265 @@
+.kp-board-main {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 24px;
+}
+
+.kp-board-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(300px, 1fr);
+  gap: 20px;
+  height: 100%;
+  min-height: 0;
+  overflow-x: auto;
+}
+
+.kp-lane {
+  display: flex;
+  flex-direction: column;
+  min-width: 300px;
+  min-height: 0;
+  background: var(--kp-lane);
+  border-radius: var(--kp-radius-lane);
+}
+
+.kp-lane-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 10px 0 16px;
+}
+
+.kp-lane-header h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.kp-status-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.kp-status-planned { border: 2px solid var(--kp-planned); }
+.kp-status-ongoing { background: var(--kp-ongoing); }
+.kp-status-done { width: 12px; height: 12px; background: var(--kp-done); color: var(--kp-lane); }
+
+.kp-lane-count, .kp-task-id {
+  color: var(--kp-muted);
+  font: 500 12px var(--kp-font-mono);
+}
+
+.kp-lane-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  border: 0;
+  border-radius: var(--kp-radius-control);
+  background: transparent;
+  color: var(--kp-muted);
+  cursor: pointer;
+}
+
+.kp-lane-add:disabled { opacity: 0.5; cursor: default; }
+.kp-lane-add:not(:disabled):hover, .kp-lane-archive:hover { background: var(--kp-chip); color: var(--kp-text); }
+
+.kp-lane-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.kp-lane-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 28px 16px;
+  border: 1.5px dashed var(--kp-line);
+  border-radius: var(--kp-radius-card);
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.kp-lane-empty span + span { color: var(--kp-muted); font-size: 13px; font-weight: 400; }
+
+.kp-lane-archive {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin: 0 12px 12px;
+  padding: 0 12px;
+  border: 0;
+  border-top: 1px solid var(--kp-line);
+  border-radius: var(--kp-radius-control);
+  background: transparent;
+  color: var(--kp-muted);
+  font: 500 13px var(--kp-font-sans);
+  cursor: pointer;
+}
+
+.kp-task-shell {
+  position: relative;
+  flex: none;
+  min-width: 0;
+  transition: transform var(--kp-duration-settle) ease;
+}
+
+.kp-task-card {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--kp-line);
+  border-radius: var(--kp-radius-card);
+  background: var(--kp-surface);
+  color: var(--kp-text);
+  font-family: var(--kp-font-sans);
+  text-align: left;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.kp-task-card:hover { border-color: var(--kp-muted); }
+.kp-task-card:active { cursor: grabbing; }
+.kp-task-preview { box-shadow: var(--kp-shadow-lift); cursor: grabbing; }
+.kp-keyboard-drag { outline: 2px solid var(--kp-accent); outline-offset: 2px; }
+
+.kp-task-actions {
+  display: none;
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--kp-radius-control);
+  background: transparent;
+  color: var(--kp-muted);
+  cursor: pointer;
+}
+
+.kp-task-actions:hover { background: var(--kp-chip); color: var(--kp-text); }
+
+@media (any-pointer: coarse) {
+  .kp-task-actions { display: inline-flex; }
+  .kp-task-shell .kp-task-title { padding-right: 32px; }
+}
+
+.kp-drop-slot {
+  box-sizing: border-box;
+  flex: none;
+  min-height: 56px;
+  border: 2px dashed var(--kp-accent);
+  border-radius: var(--kp-radius-card);
+}
+
+.kp-task-menu {
+  position: fixed;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  width: 220px;
+  padding: 4px;
+  border: 1px solid var(--kp-line);
+  border-radius: var(--kp-radius-card);
+  background: var(--kp-surface);
+  box-shadow: var(--kp-shadow-lift);
+  color: var(--kp-text);
+}
+
+.kp-task-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--kp-radius-chip);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: 400 14px var(--kp-font-sans);
+  cursor: pointer;
+}
+
+.kp-task-menu button:hover, .kp-task-menu button:focus-visible { background: var(--kp-chip); }
+.kp-task-menu kbd { color: var(--kp-muted); font: 400 12px var(--kp-font-mono); }
+.kp-task-menu .kp-menu-delete, .kp-action-error { color: var(--kp-hi); }
+.kp-menu-separator { height: 1px; margin: 4px 6px; background: var(--kp-line); }
+
+.kp-action-toast {
+  position: absolute;
+  z-index: 30;
+  bottom: 24px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 32px);
+  padding: 10px 10px 10px 14px;
+  transform: translateX(-50%);
+  border: 1px solid var(--kp-line);
+  border-radius: var(--kp-radius-card);
+  background: var(--kp-surface);
+  box-shadow: var(--kp-shadow-lift);
+  color: var(--kp-text);
+  font-size: 14px;
+}
+
+.kp-action-toast button {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--kp-radius-chip);
+  background: transparent;
+  color: var(--kp-accent);
+  font: 600 14px var(--kp-font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kp-task-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.kp-task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.kp-task-chip {
+  max-width: 100%;
+  padding: 2px 7px;
+  border-radius: var(--kp-radius-chip);
+  background: var(--kp-chip);
+  color: var(--kp-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.kp-task-priority-high { background: var(--kp-hi-bg); color: var(--kp-hi); font-weight: 600; }

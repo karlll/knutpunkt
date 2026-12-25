@@ -1,0 +1,152 @@
+/*
+ * Knutpunkt design tokens
+ * -----------------------------------------------------------------------------
+ * Every colour in the app comes from these variables. Never hard-code a hex
+ * value in a component.
+ *
+ * Theme selection:
+ *   <html>                     follows the operating system (prefers-color-scheme)
+ *   <html data-theme="light">  forces light
+ *   <html data-theme="dark">   forces dark
+ * The attribute also works on any element, to force a theme on one region.
+ *
+ * Source of truth: tokens.json (same values). Rules for using them: DESIGN.md.
+ */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Neutrals */
+  --kp-bg: #F4F4F5;          /* page background, header */
+  --kp-surface: #FFFFFF;     /* cards, dialogs, inputs, menus, toasts */
+  --kp-lane: #E9E9EC;        /* lane background */
+  --kp-line: #D9D9DE;        /* borders, dividers */
+  --kp-chip: #EDEDF0;        /* tags, segmented-control track, hovered menu item */
+  --kp-code: #F8F8F9;        /* Markdown editor background */
+  --kp-text: #18181B;        /* primary text */
+  --kp-muted: #5B5B66;       /* secondary text, IDs, hints, icons */
+
+  /* Accent: "tarred rope". Only for the mark, the primary action, focus, selection */
+  --kp-accent: #9A5B13;
+  --kp-on-accent: #FFFFFF;   /* text/icons on accent */
+  --kp-accent-soft: #F3E4CF; /* focus halo around inputs */
+
+  /* Status: lane dots only */
+  --kp-planned: #7A7A86;
+  --kp-ongoing: #2563EB;
+  --kp-done: #2F855A;
+
+  /* Attention: high priority, destructive actions, errors, warnings */
+  --kp-hi: #B42318;
+  --kp-hi-bg: #FDE7E4;
+
+  /* Elevation */
+  --kp-scrim: rgba(24, 24, 27, 0.4);
+  --kp-shadow-lift: 0 14px 32px rgba(0, 0, 0, 0.22);   /* dragged card, menu, toast */
+  --kp-shadow-dialog: 0 30px 80px rgba(0, 0, 0, 0.28);
+
+  /* Type */
+  --kp-font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --kp-font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Radius: tied to hierarchy */
+  --kp-radius-chip: 6px;
+  --kp-radius-control: 8px;  /* buttons, inputs */
+  --kp-radius-card: 10px;
+  --kp-radius-lane: 12px;
+  --kp-radius-dialog: 16px;
+
+  /* Spacing: 4 px grid */
+  --kp-space-1: 4px;
+  --kp-space-2: 8px;
+  --kp-space-3: 12px;
+  --kp-space-4: 16px;
+  --kp-space-5: 20px;
+  --kp-space-6: 24px;
+  --kp-space-7: 28px;
+
+  /* Motion */
+  --kp-duration-settle: 120ms;
+  --kp-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --kp-bg: #1A1B1F;
+  --kp-surface: #2A2C33;
+  --kp-lane: #212227;
+  --kp-line: #3A3C44;
+  --kp-chip: #33353D;
+  --kp-code: #1E1F24;
+  --kp-text: #ECECEE;
+  --kp-muted: #A3A3AD;
+  --kp-accent: #E0A75E;      /* "hemp rope" */
+  --kp-on-accent: #1A1B1F;
+  --kp-accent-soft: #3B2F1F;
+  --kp-planned: #8E8E99;
+  --kp-ongoing: #7AA7FF;
+  --kp-done: #5CC08A;
+  --kp-hi: #FF9C8F;
+  --kp-hi-bg: #432420;
+  --kp-scrim: rgba(0, 0, 0, 0.6);
+  --kp-shadow-lift: 0 14px 32px rgba(0, 0, 0, 0.5);
+  --kp-shadow-dialog: 0 30px 80px rgba(0, 0, 0, 0.5);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --kp-bg: #1A1B1F;
+    --kp-surface: #2A2C33;
+    --kp-lane: #212227;
+    --kp-line: #3A3C44;
+    --kp-chip: #33353D;
+    --kp-code: #1E1F24;
+    --kp-text: #ECECEE;
+    --kp-muted: #A3A3AD;
+    --kp-accent: #E0A75E;
+    --kp-on-accent: #1A1B1F;
+    --kp-accent-soft: #3B2F1F;
+    --kp-planned: #8E8E99;
+    --kp-ongoing: #7AA7FF;
+    --kp-done: #5CC08A;
+    --kp-hi: #FF9C8F;
+    --kp-hi-bg: #432420;
+    --kp-scrim: rgba(0, 0, 0, 0.6);
+    --kp-shadow-lift: 0 14px 32px rgba(0, 0, 0, 0.5);
+    --kp-shadow-dialog: 0 30px 80px rgba(0, 0, 0, 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --kp-duration-settle: 0ms; }
+}
+
+/*
+ * Optional: shadcn/ui bridge (Tailwind v4 / shadcn variables holding full colour
+ * values). If the app's shadcn theme stores bare HSL components instead
+ * (e.g. "--primary: 222 47% 11%"), convert the values rather than using var().
+ *
+ * :root, [data-theme] {
+ *   --background: var(--kp-bg);
+ *   --foreground: var(--kp-text);
+ *   --card: var(--kp-surface);
+ *   --card-foreground: var(--kp-text);
+ *   --popover: var(--kp-surface);
+ *   --popover-foreground: var(--kp-text);
+ *   --primary: var(--kp-accent);
+ *   --primary-foreground: var(--kp-on-accent);
+ *   --secondary: var(--kp-surface);
+ *   --secondary-foreground: var(--kp-text);
+ *   --muted: var(--kp-chip);
+ *   --muted-foreground: var(--kp-muted);
+ *   --accent: var(--kp-chip);              shadcn "accent" = hover background, NOT our rope accent
+ *   --accent-foreground: var(--kp-text);
+ *   --destructive: var(--kp-hi);
+ *   --border: var(--kp-line);
+ *   --input: var(--kp-line);
+ *   --ring: var(--kp-accent);
+ *   --radius: var(--kp-radius-control);
+ * }
+ */

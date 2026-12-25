@@ -8,6 +8,8 @@ import { TerminalDialog } from '@/components/terminal/TerminalDialog'
 import { Header } from '@/components/Header'
 import { useTerminalStore } from '@/stores/terminalStore'
 import { api } from '@/lib/api'
+import { useApplyTheme } from '@/hooks/useResolvedTheme'
+import { useWorkflowPaneStore } from '@/stores/workflowPaneStore'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -19,10 +21,13 @@ const queryClient = new QueryClient({
 })
 
 function AppContent() {
+  useApplyTheme()
   const { pinnedSessions, unpinSession } = useTerminalStore()
   const [terminalDialogOpen, setTerminalDialogOpen] = useState(false)
   const [createTaskDialogOpen, setCreateTaskDialogOpen] = useState(false)
   const [activeTab, setActiveTab] = useState('kanban')
+  const [taskFilter, setTaskFilter] = useState('')
+  const setWorkflowExpanded = useWorkflowPaneStore((state) => state.setExpanded)
 
   // Fetch backend settings to check if terminal is enabled
   const { data: backendSettings } = useQuery({
@@ -44,6 +49,8 @@ function AppContent() {
     backendSettings?.settings.find((s) => s.key === 'terminal.enabled')?.value === 'true'
   const appTitle =
     backendSettings?.settings.find((s) => s.key === 'title')?.value || 'Knutpunkt'
+  const projectPath =
+    backendSettings?.settings.find((s) => s.key === 'project.path')?.value
 
   // Update document title when app title changes
   useEffect(() => {
@@ -65,6 +72,7 @@ function AppContent() {
         <KanbanBoard
           createDialogOpen={createTaskDialogOpen}
           onCreateDialogChange={setCreateTaskDialogOpen}
+          filter={taskFilter}
         />
       ),
       closable: false,
@@ -90,7 +98,7 @@ function AppContent() {
     }
 
     return [kanbanTab, ...pinnedSessionTabs]
-  }, [sessions, pinnedSessions, createTaskDialogOpen])
+  }, [sessions, pinnedSessions, createTaskDialogOpen, taskFilter])
 
   const handleTabClose = useCallback(
     (tabId: string) => {
@@ -111,7 +119,17 @@ function AppContent() {
     <div className="h-screen flex flex-col">
       <Header
         title={appTitle}
-        onCreateTask={() => setCreateTaskDialogOpen(true)}
+        projectPath={projectPath}
+        filter={taskFilter}
+        onFilterChange={setTaskFilter}
+        onCreateTask={() => {
+          setActiveTab('kanban')
+          setCreateTaskDialogOpen(true)
+        }}
+        onOpenWorkflow={() => {
+          setActiveTab('kanban')
+          setWorkflowExpanded(true)
+        }}
         onOpenTerminal={() => setTerminalDialogOpen(true)}
         terminalEnabled={terminalEnabled}
       />

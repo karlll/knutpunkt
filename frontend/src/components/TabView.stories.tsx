@@ -168,7 +168,7 @@ export const StatePreservation: Story = {
 
 // Story: With Callback
 export const WithCallback = {
-  render: () => {
+  render: function WithCallbackStory() {
     const [activeTabId, setActiveTabId] = useState('kanban')
 
     const tabs: Tab[] = [

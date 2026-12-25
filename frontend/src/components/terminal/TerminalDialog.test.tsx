@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useState } from 'react'
 import { TerminalDialog } from './TerminalDialog'
 
 // Mock the API
@@ -86,6 +87,25 @@ describe('TerminalDialog', () => {
   })
 
   describe('rendering', () => {
+    it('returns focus to the opener after closing', async () => {
+      function Example() {
+        const [open, setOpen] = useState(false)
+        return (
+          <>
+            <button onClick={() => setOpen(true)}>Open terminal</button>
+            <TerminalDialog open={open} onOpenChange={setOpen} />
+          </>
+        )
+      }
+      const user = userEvent.setup()
+      renderWithQueryClient(<Example />)
+      const opener = screen.getByRole('button', { name: 'Open terminal' })
+      await user.click(opener)
+      await screen.findByRole('dialog')
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(opener).toHaveFocus())
+    })
+
     it('renders dialog when open is true', async () => {
       renderWithQueryClient(<TerminalDialog open={true} onOpenChange={mockOnOpenChange} />)
 
@@ -103,10 +123,21 @@ describe('TerminalDialog', () => {
       renderWithQueryClient(<TerminalDialog open={true} onOpenChange={mockOnOpenChange} />)
 
       await waitFor(() => {
-        expect(screen.getByText('No Active Sessions')).toBeInTheDocument()
+        expect(screen.getByText('No active sessions')).toBeInTheDocument()
       })
       expect(screen.getByText(/You don't have any active terminal sessions/i)).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Create Session' })).toBeInTheDocument()
+    })
+
+    it('shows a retryable error instead of an empty state when loading fails', async () => {
+      mockListSessions.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([])
+      const user = userEvent.setup()
+      renderWithQueryClient(<TerminalDialog open={true} onOpenChange={mockOnOpenChange} />)
+
+      expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load terminal sessions.")
+      expect(screen.queryByText('No active sessions')).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Try again' }))
+      expect(await screen.findByText('No active sessions')).toBeInTheDocument()
     })
 
     it('passes taskId to Terminal component when creating new session', async () => {
@@ -251,7 +282,7 @@ describe('TerminalDialog', () => {
 
       // Should show empty state again (since session creation is reset)
       await waitFor(() => {
-        expect(screen.getByText('No Active Sessions')).toBeInTheDocument()
+        expect(screen.getByText('No active sessions')).toBeInTheDocument()
       })
     })
   })
@@ -265,7 +296,7 @@ describe('TerminalDialog', () => {
 
       // Should show empty state when no sessions
       await waitFor(() => {
-        expect(screen.getByText('No Active Sessions')).toBeInTheDocument()
+        expect(screen.getByText('No active sessions')).toBeInTheDocument()
       })
 
       // Verify footer close button exists
@@ -315,7 +346,7 @@ describe('TerminalDialog', () => {
       )
 
       await waitFor(() => {
-        expect(screen.getByText('Active Sessions')).toBeInTheDocument()
+        expect(screen.getByText('Active sessions')).toBeInTheDocument()
       })
 
       // Click on the pinned session - find the main session button (not the pin/unpin button)
@@ -342,7 +373,7 @@ describe('TerminalDialog', () => {
       )
 
       await waitFor(() => {
-        expect(screen.getByText('Active Sessions')).toBeInTheDocument()
+        expect(screen.getByText('Active sessions')).toBeInTheDocument()
       })
 
       // Click on the non-pinned session - find the main session button (not the pin/unpin button)
@@ -373,7 +404,7 @@ describe('TerminalDialog', () => {
       )
 
       await waitFor(() => {
-        expect(screen.getByText('Active Sessions')).toBeInTheDocument()
+        expect(screen.getByText('Active sessions')).toBeInTheDocument()
       })
 
       // Click on the pinned session - find the main session button (not the pin/unpin button)

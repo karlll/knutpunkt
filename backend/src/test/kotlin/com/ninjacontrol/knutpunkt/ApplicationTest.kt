@@ -3,9 +3,51 @@ package com.ninjacontrol.knutpunkt
 import com.github.ajalt.clikt.core.MissingArgument
 import com.github.ajalt.clikt.core.PrintHelpMessage
 import com.github.ajalt.clikt.core.parse
+import com.ninjacontrol.knutpunkt.services.SettingsService
+import com.ninjacontrol.knutpunkt.services.StateService
+import com.typesafe.config.ConfigFactory
+import java.nio.file.Files
 import kotlin.test.*
 
 class KnutpunktCommandTest {
+
+    @Test
+    fun `startup title resolves defaults config and CLI independently of runtime override`() {
+        val tempDir = Files.createTempDirectory("config-title-test").toFile()
+        val originalConfigFile = System.getProperty("config.file")
+        val configFile = tempDir.resolve("application.conf").apply {
+            writeText("""knutpunkt.title = "Configured title"""")
+        }
+        try {
+            fun resolve(vararg options: String): AppConfig {
+                System.clearProperty("config.file")
+                ConfigFactory.invalidateCaches()
+                var resolved: AppConfig? = null
+                KnutpunktCommand { resolved = it }.parse(listOf(tempDir.absolutePath, *options))
+                return requireNotNull(resolved)
+            }
+
+            val default = resolve()
+            val configured = resolve("--config", configFile.absolutePath)
+            val cli = resolve("--config", configFile.absolutePath, "--title", "CLI title")
+            assertEquals("Knutpunkt", default.title)
+            assertEquals("Configured title", configured.title)
+            assertEquals("CLI title", cli.title)
+
+            val settings = SettingsService(StateService(tempDir.absolutePath), cli)
+            assertEquals("CLI title", settings.getSettings().settings.find { it.key == "title.default" }?.value)
+            settings.updateTitle("Runtime title")
+            val response = settings.getSettings()
+            assertEquals("Runtime title", response.settings.find { it.key == "title" }?.value)
+            assertEquals("CLI title", response.settings.find { it.key == "title.default" }?.value)
+            assertEquals("CLI title", cli.title)
+        } finally {
+            if (originalConfigFile == null) System.clearProperty("config.file")
+            else System.setProperty("config.file", originalConfigFile)
+            ConfigFactory.invalidateCaches()
+            tempDir.deleteRecursively()
+        }
+    }
 
     @Test
     fun `missing tasks directory argument produces error`() {

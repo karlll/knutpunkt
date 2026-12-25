@@ -63,7 +63,7 @@ export const ThemeAdaptive: Story = {
         <h3 className="text-lg font-semibold mb-4">Current Theme</h3>
         <Logo size="large" />
         <p className="text-sm text-muted-foreground mt-2">
-          Toggle theme to see the logo change (grey in dark mode, black in light mode)
+          The supplied mark follows the current light or dark theme.
         </p>
       </div>
     </div>

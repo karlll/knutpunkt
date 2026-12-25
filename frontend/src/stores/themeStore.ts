@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 
-export type Theme = 'light' | 'dark'
+export type ResolvedTheme = 'light' | 'dark'
+export type Theme = ResolvedTheme | 'system'
 
 interface ThemeStore {
   theme: Theme
@@ -12,11 +13,11 @@ interface ThemeStore {
 export const useThemeStore = create<ThemeStore>()(
   persist(
     (set) => ({
-      theme: 'dark',
+      theme: 'system',
       setTheme: (theme) => set({ theme }),
       toggleTheme: () =>
         set((state) => ({
-          theme: state.theme === 'dark' ? 'light' : 'dark',
+          theme: resolveTheme(state.theme) === 'dark' ? 'light' : 'dark',
         })),
     }),
     {
@@ -25,3 +26,10 @@ export const useThemeStore = create<ThemeStore>()(
     }
   )
 )
+
+export function resolveTheme(theme: Theme): ResolvedTheme {
+  if (theme !== 'system') return theme
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light'
+}

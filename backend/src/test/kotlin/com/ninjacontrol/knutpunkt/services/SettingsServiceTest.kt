@@ -43,6 +43,7 @@ class SettingsServiceTest {
         assertEquals("title", titleSetting.key)
         assertEquals("Knutpunkt", titleSetting.value, "Default title should be Knutpunkt")
         assertEquals("Application title", titleSetting.description)
+        assertEquals("Knutpunkt", response.settings.find { it.key == "title.default" }?.value)
     }
 
     @Test
@@ -54,6 +55,7 @@ class SettingsServiceTest {
 
         assertNotNull(titleSetting)
         assertEquals("My Custom Project", titleSetting.value, "Should use title from state")
+        assertEquals("Knutpunkt", response.settings.find { it.key == "title.default" }?.value)
     }
 
     @Test

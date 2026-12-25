@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 const meta = {
   title: 'Components/SettingsDialog',
   component: SettingsDialog,
+  args: { open: false, onOpenChange: () => {} },
   parameters: {
     layout: 'centered',
   },
@@ -46,7 +47,6 @@ function InteractiveSettingsDialog() {
 
 // Default story - interactive dialog
 export const Default: Story = {
-  args: {} as any,
   render: () => <InteractiveSettingsDialog />,
 }
 
@@ -60,7 +60,6 @@ export const Open: Story = {
 
 // Dialog with note about localStorage
 export const WithLocalStorageNote: Story = {
-  args: {} as any,
   render: () => (
     <div className="flex flex-col items-center gap-4">
       <div className="text-sm text-muted-foreground text-center max-w-md">
@@ -109,6 +108,5 @@ function SettingsWithMockEditor() {
 }
 
 export const WithExplanation: Story = {
-  args: {} as any,
   render: () => <SettingsWithMockEditor />,
 }

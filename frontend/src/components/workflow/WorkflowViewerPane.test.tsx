@@ -1,17 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { WorkflowViewerPane } from './WorkflowViewerPane'
-import { useWorkflowPaneStore } from '@/stores/workflowPaneStore'
+import { useThemeStore } from '@/stores/themeStore'
+import type { InstanceBrowserProps, InstanceMonitorProps } from '@dirigent/workflow-viewer'
 
 // Mock the @dirigent/workflow-viewer module
 vi.mock('@dirigent/workflow-viewer', () => ({
-  InstanceBrowser: ({ apiBaseUrl, onSelect, refreshInterval, showMetadata }: any) => {
+  InstanceBrowser: ({ apiBaseUrl, onSelect, refreshInterval, showMetadata, colorMode }: InstanceBrowserProps) => {
     return (
       <div data-testid="instance-browser">
         <div data-testid="instance-browser-api-url">{apiBaseUrl}</div>
         <div data-testid="instance-browser-refresh-interval">{refreshInterval}</div>
         <div data-testid="instance-browser-show-metadata">{showMetadata ? 'true' : 'false'}</div>
+        <div data-testid="instance-browser-color-mode">{colorMode}</div>
         <button
           onClick={() => onSelect && onSelect('test-instance-123')}
           data-testid="select-instance-button"
@@ -21,7 +23,7 @@ vi.mock('@dirigent/workflow-viewer', () => ({
       </div>
     )
   },
-  InstanceMonitor: ({ instanceId, apiBaseUrl, direction }: any) => (
+  InstanceMonitor: ({ instanceId, apiBaseUrl, direction }: InstanceMonitorProps) => (
     <div data-testid="instance-monitor">
       <div data-testid="instance-monitor-instance-id">{instanceId}</div>
       <div data-testid="instance-monitor-api-url">{apiBaseUrl}</div>
@@ -56,17 +58,19 @@ describe('WorkflowViewerPane', () => {
 
     // Reset to default: expanded state
     mockStoreState.isExpanded = true
-    vi.mocked(useWorkflowPaneStore).mockImplementation((selector: any) => {
-      if (selector) {
-        return selector(mockStoreState)
-      }
-      return mockStoreState
-    })
   })
 
   it('renders without crashing', () => {
     render(<WorkflowViewerPane />)
     expect(screen.getByTestId('instance-browser')).toBeInTheDocument()
+  })
+
+  it('passes the resolved theme to the viewer', () => {
+    useThemeStore.setState({ theme: 'system' })
+    render(<WorkflowViewerPane />)
+    expect(screen.getByTestId('instance-browser-color-mode')).toHaveTextContent('light')
+    act(() => useThemeStore.getState().setTheme('dark'))
+    expect(screen.getByTestId('instance-browser-color-mode')).toHaveTextContent('dark')
   })
 
   it('passes correct API URL to InstanceBrowser', () => {
@@ -171,20 +175,14 @@ describe('Collapsible behavior', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockStoreState.isExpanded = true
-    vi.mocked(useWorkflowPaneStore).mockImplementation((selector: any) => {
-      if (selector) {
-        return selector(mockStoreState)
-      }
-      return mockStoreState
-    })
   })
 
   it('renders in expanded state by default', () => {
     render(<WorkflowViewerPane />)
-    // Get the outer container (goes up 3 levels now with fixed positioning)
     const pane = screen.getByTestId('instance-browser').parentElement?.parentElement?.parentElement
-    expect(pane).toHaveClass('fixed')
+    expect(pane).toHaveClass('absolute')
     expect(pane).toHaveClass('translate-x-0')
+    expect(pane).not.toHaveAttribute('inert')
   })
 
   it('shows close button when expanded', () => {
@@ -204,10 +202,9 @@ describe('Collapsible behavior', () => {
 
   it('applies correct CSS classes when expanded', () => {
     render(<WorkflowViewerPane />)
-    // Get the outer container (goes up 3 levels now with fixed positioning)
     const pane = screen.getByTestId('instance-browser').parentElement?.parentElement?.parentElement
 
-    expect(pane).toHaveClass('fixed')
+    expect(pane).toHaveClass('absolute')
     expect(pane).toHaveClass('right-0')
     expect(pane).toHaveClass('translate-x-0')
     expect(pane).toHaveClass('transition-transform')
@@ -215,30 +212,18 @@ describe('Collapsible behavior', () => {
 
   it('applies correct CSS classes when collapsed', () => {
     mockStoreState.isExpanded = false
-    vi.mocked(useWorkflowPaneStore).mockImplementation((selector: any) => {
-      if (selector) {
-        return selector(mockStoreState)
-      }
-      return mockStoreState
-    })
 
     render(<WorkflowViewerPane />)
-    // Get the outer container (goes up 3 levels now with fixed positioning)
     const pane = screen.getByTestId('instance-browser').parentElement?.parentElement?.parentElement
 
-    expect(pane).toHaveClass('fixed')
+    expect(pane).toHaveClass('absolute')
     expect(pane).toHaveClass('right-0')
     expect(pane).toHaveClass('translate-x-full')
+    expect(pane).toHaveAttribute('inert')
   })
 
   it('hides close button when collapsed', () => {
     mockStoreState.isExpanded = false
-    vi.mocked(useWorkflowPaneStore).mockImplementation((selector: any) => {
-      if (selector) {
-        return selector(mockStoreState)
-      }
-      return mockStoreState
-    })
 
     render(<WorkflowViewerPane />)
     expect(screen.queryByLabelText('Close workflow viewer')).not.toBeInTheDocument()
@@ -249,12 +234,6 @@ describe('Keyboard accessibility', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockStoreState.isExpanded = true
-    vi.mocked(useWorkflowPaneStore).mockImplementation((selector: any) => {
-      if (selector) {
-        return selector(mockStoreState)
-      }
-      return mockStoreState
-    })
   })
 
   it('closes on Escape key when expanded', async () => {
@@ -268,12 +247,6 @@ describe('Keyboard accessibility', () => {
 
   it('does not close on Escape when already collapsed', async () => {
     mockStoreState.isExpanded = false
-    vi.mocked(useWorkflowPaneStore).mockImplementation((selector: any) => {
-      if (selector) {
-        return selector(mockStoreState)
-      }
-      return mockStoreState
-    })
 
     const user = userEvent.setup()
     render(<WorkflowViewerPane />)
@@ -288,12 +261,15 @@ describe('Responsive behavior', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockStoreState.isExpanded = true
-    vi.mocked(useWorkflowPaneStore).mockImplementation((selector: any) => {
-      if (selector) {
-        return selector(mockStoreState)
-      }
-      return mockStoreState
-    })
+    global.innerWidth = 1024
+  })
+
+  it('starts collapsed on a narrow screen', () => {
+    const previousWidth = window.innerWidth
+    global.innerWidth = 360
+    render(<WorkflowViewerPane />)
+    expect(mockSetExpanded).toHaveBeenCalledWith(false)
+    global.innerWidth = previousWidth
   })
 
   it('auto-collapses when window resized below 900px', () => {

@@ -86,7 +86,7 @@ export const handlers = [
       })
 
       return HttpResponse.json(newTask, { status: 201 })
-    } catch (error) {
+    } catch {
       return HttpResponse.json(
         { message: 'Invalid request body', code: 'INVALID_JSON' },
         { status: 400 }
@@ -119,7 +119,7 @@ export const handlers = [
       }
 
       return HttpResponse.json(updatedTask)
-    } catch (error) {
+    } catch {
       return HttpResponse.json(
         { message: 'Invalid request body', code: 'INVALID_JSON' },
         { status: 400 }
@@ -166,7 +166,7 @@ export const handlers = [
       }
 
       return HttpResponse.json(updatedTask)
-    } catch (error) {
+    } catch {
       return HttpResponse.json(
         { message: 'Invalid request body', code: 'INVALID_JSON' },
         { status: 400 }
@@ -198,7 +198,7 @@ export const handlers = [
       }
 
       return HttpResponse.json(result)
-    } catch (error) {
+    } catch {
       return HttpResponse.json(
         { message: 'Invalid request body', code: 'INVALID_JSON' },
         { status: 400 }

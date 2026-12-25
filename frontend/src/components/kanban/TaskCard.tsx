@@ -1,135 +1,121 @@
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import type { Task } from '@/lib/api'
-import { GripVertical, Pencil } from 'lucide-react'
+import { MoreHorizontal } from 'lucide-react'
+import type { Task, TaskStatus } from '@/lib/api'
 import { TaskDialog } from './TaskDialog'
+import { TaskActionMenu } from './TaskActionMenu'
+import './kanban.css'
 
 interface TaskCardProps {
   task: Task
   compact?: boolean
+  onMove?: (task: Task, status: TaskStatus) => void
+  onDelete?: (task: Task) => void
+  movingDisabled?: boolean
 }
 
-export function TaskCard({ task, compact = false }: TaskCardProps) {
+function CardContent({ task, compact }: { task: Task; compact: boolean }) {
+  return (
+    <>
+      <span className="kp-task-title">{task.title}</span>
+      <span className="kp-task-meta">
+        <span className="kp-task-id">#{task.number}</span>
+        {!compact && task.priority !== 'medium' && (
+          <span className={`kp-task-chip kp-task-priority-${task.priority}`}>
+            {task.priority === 'high' ? 'High' : 'Low'}
+          </span>
+        )}
+        {!compact && task.categories.map((category) => (
+          <span key={category} className="kp-task-chip">{category}</span>
+        ))}
+      </span>
+    </>
+  )
+}
+
+export function TaskCardPreview({ task, keyboard = false }: { task: Task; keyboard?: boolean }) {
+  return (
+    <div className={`kp-task-card kp-task-preview${keyboard ? ' kp-keyboard-drag' : ''}`} aria-hidden="true">
+      <CardContent task={task} compact={task.status === 'done'} />
+    </div>
+  )
+}
+
+export function TaskCard({ task, compact = false, onMove, onDelete, movingDisabled = false }: TaskCardProps) {
   const [editDialogOpen, setEditDialogOpen] = useState(false)
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
+  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null)
+  const cardRef = useRef<HTMLButtonElement>(null)
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
-    animateLayoutChanges: () => false, // Disable automatic layout animations
+    disabled: movingDisabled,
+    animateLayoutChanges: () => false,
   })
 
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-  }
+  const closeMenu = useCallback((restoreFocus: boolean) => {
+    setMenuPosition(null)
+    if (restoreFocus) cardRef.current?.focus()
+  }, [])
 
-  const priorityColor = {
-    high: 'bg-[color-mix(in_srgb,var(--ctp-red)_20%,var(--background))] text-ctp-red border-[color-mix(in_srgb,var(--ctp-red)_30%,var(--background))]',
-    medium: 'bg-[color-mix(in_srgb,var(--ctp-peach)_20%,var(--background))] text-ctp-peach border-[color-mix(in_srgb,var(--ctp-peach)_30%,var(--background))]',
-    low: 'bg-[color-mix(in_srgb,var(--ctp-green)_20%,var(--background))] text-ctp-green border-[color-mix(in_srgb,var(--ctp-green)_30%,var(--background))]',
+  const openMenuAtCard = () => {
+    const rect = cardRef.current?.getBoundingClientRect()
+    if (rect) setMenuPosition({ x: rect.left, y: rect.bottom })
   }
 
   return (
     <>
-      <div ref={setNodeRef} style={style}>
-        <Card className="cursor-grab active:cursor-grabbing hover:shadow-md transition-shadow">
-          <CardHeader className={compact ? "py-2 pb-2" : "pb-3"}>
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-xs font-mono text-muted-foreground">#{task.number}</span>
-                </div>
-                <CardTitle className="text-base font-medium line-clamp-2">
-                  {task.title}
-                </CardTitle>
-              </div>
-              <div className="flex items-center gap-1 flex-shrink-0">
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-6 w-6 cursor-pointer"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setEditDialogOpen(true)
-                  }}
-                >
-                  <Pencil className="h-3 w-3" />
-                </Button>
-                <button
-                  className="cursor-grab touch-none text-muted-foreground hover:text-foreground"
-                  {...attributes}
-                  {...listeners}
-                >
-                  <GripVertical className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </CardHeader>
-          {!compact && (
-            <CardContent className="space-y-3">
-              {/* Description preview */}
-              {task.description && (
-                <p className="text-sm text-muted-foreground line-clamp-2">
-                  {task.description.split('\n')[0].replace(/^#+\s*/, '')}
-                </p>
-              )}
-
-              {/* Priority badge */}
-              <div className="flex items-center gap-2">
-                <Badge
-                  variant="outline"
-                  className={priorityColor[task.priority]}
-                >
-                  {task.priority}
-                </Badge>
-              </div>
-
-              {/* Categories */}
-              {task.categories.length > 0 && (
-                <div className="flex flex-wrap gap-1">
-                  {task.categories.map((category) => (
-                    <Badge key={category} variant="secondary" className="text-xs">
-                      {category}
-                    </Badge>
-                  ))}
-                </div>
-              )}
-
-              {/* Assignees */}
-              {task.assignees.length > 0 && (
-                <div className="flex flex-wrap gap-1">
-                  {task.assignees.map((assignee) => (
-                    <div
-                      key={assignee}
-                      className="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs font-medium"
-                      title={assignee}
-                    >
-                      {assignee.charAt(0).toUpperCase()}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          )}
-      </Card>
-    </div>
-
-    <TaskDialog
-      mode="edit"
-      task={task}
-      open={editDialogOpen}
-      onOpenChange={setEditDialogOpen}
-    />
+      <div
+        ref={setNodeRef}
+        className="kp-task-shell"
+        style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1 }}
+      >
+        <button
+          ref={(node) => { cardRef.current = node; setActivatorNodeRef(node) }}
+          type="button"
+          className="kp-task-card"
+          data-task-id={task.id}
+          {...attributes}
+          {...listeners}
+          aria-label={`Open task #${task.number}: ${task.title}`}
+          onClick={() => setEditDialogOpen(true)}
+          onContextMenu={(event) => {
+            event.preventDefault()
+            setMenuPosition({ x: event.clientX, y: event.clientY })
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'F10' && event.shiftKey) {
+              event.preventDefault()
+              openMenuAtCard()
+              return
+            }
+            listeners?.onKeyDown?.(event)
+          }}
+        >
+          <CardContent task={task} compact={compact} />
+        </button>
+        <button type="button" className="kp-task-actions" aria-label={`Actions for #${task.number}`} onClick={openMenuAtCard}>
+          <MoreHorizontal size={18} aria-hidden="true" />
+        </button>
+      </div>
+      {menuPosition && (
+        <TaskActionMenu
+          task={task}
+          position={menuPosition}
+          onClose={closeMenu}
+          onOpenTask={() => { closeMenu(false); setEditDialogOpen(true) }}
+          onMove={onMove && ((status) => { closeMenu(false); onMove(task, status) })}
+          onDelete={onDelete && (() => { closeMenu(false); onDelete(task) })}
+        />
+      )}
+      <TaskDialog
+        mode="edit"
+        task={task}
+        open={editDialogOpen}
+        onOpenChange={(open) => {
+          setEditDialogOpen(open)
+          if (!open) requestAnimationFrame(() => cardRef.current?.focus())
+        }}
+      />
     </>
   )
 }

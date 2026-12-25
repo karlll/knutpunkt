@@ -1,4 +1,4 @@
-.PHONY: help build clean run test test-frontend test-backend test-coverage dist install-deps version
+.PHONY: help build clean run test test-frontend test-backend test-coverage audit dist install-deps version
 
 # Extract version from build.gradle.kts
 VERSION := $(shell grep '^version = ' backend/build.gradle.kts | sed 's/version = "\(.*\)"/\1/')
@@ -16,6 +16,7 @@ help:
 	@echo "  make test-frontend - Run frontend tests only"
 	@echo "  make test-backend  - Run backend tests only"
 	@echo "  make test-coverage - Run tests with coverage report"
+	@echo "  make audit        - Scan frontend and backend dependencies"
 	@echo "  make install-deps - Install frontend dependencies"
 	@echo "  make version      - Show current version"
 	@echo ""
@@ -93,6 +94,22 @@ test-coverage:
 	@echo "  Frontend: frontend/coverage/index.html"
 	@echo "  Backend:  backend/build/reports/jacoco/test/html/index.html"
 	@echo "========================================"
+
+# Audit both projects even if one scan fails
+audit:
+	@status=0; \
+	echo "Auditing frontend dependencies..."; \
+	(cd frontend && npm audit) || status=1; \
+	echo "Auditing backend dependencies..."; \
+	if ! command -v osv-scanner >/dev/null 2>&1; then \
+		echo "OSV-Scanner v2 is required; see https://google.github.io/osv-scanner/installation/" >&2; \
+		status=1; \
+	elif (cd backend && ./gradlew cyclonedxDirectBom --no-daemon); then \
+		osv-scanner scan source --lockfile backend/build/reports/cyclonedx-direct/bom.json || status=1; \
+	else \
+		status=1; \
+	fi; \
+	exit $$status
 
 # Install frontend dependencies
 install-deps:

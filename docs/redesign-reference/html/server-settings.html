@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knutpunkt · Server settings</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../tokens.css">
+<script src="theme.js"></script>
+<style>
+body{margin:0}
+a{color:var(--kp-accent)}
+.kp{background:var(--kp-bg);color:var(--kp-text)}
+[hidden]{display:none!important}
+.kp button:focus-visible,.kp a:focus-visible{outline:2px solid var(--kp-accent);outline-offset:2px}
+.grp h3{margin:0 0 2px;font-size:13px;font-weight:500;color:var(--kp-muted)}
+dl{margin:0}.kv{display:flex;align-items:center;gap:20px;padding:10px 0;border-bottom:1px solid var(--kp-line)}.kv:last-child{border-bottom:0}
+.kv dt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:14px;font-weight:500}.kv dt code{font:400 12px 'IBM Plex Mono',monospace;color:var(--kp-muted)}.kv dt small{font-size:12px;font-weight:400;color:var(--kp-muted)}
+.kv dd{margin:0;display:flex;align-items:center;gap:8px;font:500 13px 'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.ic{width:30px;height:30px;border:0;border-radius:6px;background:transparent;color:var(--kp-muted);display:flex;align-items:center;justify-content:center;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="kp" style="position: relative; width: 1440px; height: 900px; overflow: hidden; font-family: 'IBM Plex Sans', system-ui, sans-serif">
+  <div aria-hidden="true" style="position: absolute; inset: 0; display: flex; flex-direction: column">
+    <div style="height: 61px; border-bottom: 1px solid var(--kp-line)"></div>
+    <div style="flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; padding: 24px"><div style="background: var(--kp-lane); border-radius: 12px"></div><div style="background: var(--kp-lane); border-radius: 12px"></div><div style="background: var(--kp-lane); border-radius: 12px"></div></div>
+  </div>
+  <div style="position: absolute; inset: 0; background: var(--kp-scrim)"></div>
+
+  <div role="dialog" aria-labelledby="srv-title" style="position: absolute; left: 400px; top: 140px; width: 640px; max-height: 680px; box-sizing: border-box; background: var(--kp-surface); border: 1px solid var(--kp-line); border-radius: 16px; box-shadow: 0 30px 80px rgba(0,0,0,0.28); display: flex; flex-direction: column; overflow: hidden">
+    <div style="display: flex; align-items: center; gap: 8px; padding: 16px 20px 16px 16px; border-bottom: 1px solid var(--kp-line)">
+      <a href="settings.html" aria-label="Back to settings" style="width: 36px; height: 36px; border-radius: 8px; color: var(--kp-muted); display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></a>
+      <h2 id="srv-title" style="margin: 0; font-size: 16px; font-weight: 600">Server settings</h2>
+      <button aria-label="Close" style="margin-left: auto; width: 36px; height: 36px; border-radius: 8px; border: 0; background: transparent; color: var(--kp-muted); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+    </div>
+
+    <div data-if="failed" style="display: contents">
+      <div role="alert" style="padding: 40px 28px 44px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px">
+        <strong style="font-size: 15px; font-weight: 600">Couldn't load server settings</strong>
+        <span style="font-size: 14px; color: var(--kp-muted)">The server didn't answer. Check that it's still running, then try again.</span>
+        <button style="margin-top: 12px; height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--kp-line); background: var(--kp-surface); color: var(--kp-text); font: 500 14px 'IBM Plex Sans', sans-serif; cursor: pointer">Try again</button>
+      </div>
+    </div>
+
+    <div data-if="!failed" style="display: contents">
+      <div style="min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; padding: 18px 28px 22px">
+        <p style="margin: 0; font-size: 14px; line-height: 1.5; color: var(--kp-muted)">Read-only. Set with command-line flags or the config file when the server starts; flags win over the file.</p>
+        <div class="grp"><h3>Board</h3>
+          <dl>
+            <div class="kv"><dt>Default title<code>title</code><small>Board title in Settings replaces it</small></dt><dd>waos</dd></div>
+          </dl>
+        </div>
+        <div class="grp"><h3>Server</h3>
+          <dl>
+            <div class="kv"><dt>Port<code>server.port</code></dt><dd>8085</dd></div>
+            <div class="kv"><dt>Host<code>server.host</code></dt><dd><span style="display: inline-flex; align-items: center; gap: 5px; font: 500 12px 'IBM Plex Sans', sans-serif; color: var(--kp-hi); background: var(--kp-hi-bg); padding: 3px 8px; border-radius: 6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"></path><path d="M12 10v4M12 17v.5"></path></svg>Reachable from your network</span>0.0.0.0</dd></div>
+          </dl>
+        </div>
+        <div class="grp"><h3>Tasks</h3>
+          <dl>
+            <div class="kv"><dt>Storage folder<code>tasks.directory</code></dt><dd><span title="/Users/karl/Projects/waos/docs/tasks" style="max-width: 300px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">/Users/karl/Projects/waos/docs/tasks</span><button class="ic" aria-label="Copy path" title="Copy path"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h8"></path></svg></button></dd></div>
+            <div class="kv"><dt>Cache<code>tasks.cacheEnabled</code></dt><dd>true</dd></div>
+          </dl>
+        </div>
+        <div class="grp"><h3>Terminal</h3>
+          <dl>
+            <div class="kv"><dt>PTY terminal<code>terminal.enabled</code></dt><dd>false</dd></div>
+            <div class="kv"><dt>Idle timeout<code>terminal.idleTimeoutMinutes</code></dt><dd>30</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

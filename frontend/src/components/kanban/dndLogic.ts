@@ -26,13 +26,6 @@ export function applyDragResult(
 
   const { targetStatus, targetOrder } = position
   const sourceStatus = activeTask.status
-  const sourceOrder = activeTask.order
-
-  // If dropping into same column + same position => no change
-  if (sourceStatus === targetStatus && sourceOrder === targetOrder) {
-    return tasks
-  }
-
   // Group tasks by status and sort by order
   const byStatus: Record<TaskStatus, Task[]> = {
     planned: [],
@@ -56,6 +49,8 @@ export function applyDragResult(
   // Find the task in the source column
   const sourceIndex = sourceCol.findIndex((t) => t.id === activeId)
   if (sourceIndex === -1) return tasks
+  const insertIndex = Math.max(0, Math.min(targetOrder - 1, targetCol.length - (sourceStatus === targetStatus ? 1 : 0)))
+  if (sourceStatus === targetStatus && sourceIndex === insertIndex) return tasks
 
   // Remove from source column
   const [movedTask] = sourceCol.splice(sourceIndex, 1)
@@ -65,7 +60,6 @@ export function applyDragResult(
 
   // Insert into target column at the target position (1-based)
   // Clamp to valid range: 1 to (column length + 1)
-  const insertIndex = Math.max(0, Math.min(targetOrder - 1, targetCol.length))
   targetCol.splice(insertIndex, 0, movedTask)
 
   // Re-assign orders 1..N for each column

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knutpunkt · Graphical profile</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../tokens.css">
+<script src="theme.js"></script>
+<style>
+body{margin:0}
+a{color:var(--kp-accent)}
+.kp{background:var(--kp-bg);color:var(--kp-text)}
+[hidden]{display:none!important}
+.sw{display:flex;flex-direction:column;gap:4px;font-size:12px}.sw b{height:44px;border-radius:8px;border:1px solid var(--kp-line)}.sw span{color:var(--kp-muted);font-family:'IBM Plex Mono',monospace}
+.btn{height:36px;padding:0 14px;border-radius:8px;font:500 14px 'IBM Plex Sans',sans-serif}
+</style>
+</head>
+<body>
+<div class="kp" style="width: 1440px; height: 1080px; box-sizing: border-box; padding: 64px; display: flex; flex-direction: column; gap: 44px; font-family: 'IBM Plex Sans', system-ui, sans-serif">
+  <div style="display: flex; gap: 64px; align-items: flex-end">
+    <div style="display: flex; align-items: center; gap: 24px; flex-shrink: 0">
+      <svg width="112" height="98" viewBox="0 0 32 28" fill="none" stroke-linecap="round" role="img" aria-label="Knutpunkt mark: two interlaced loops">
+<defs>
+    <mask id="kpm-a" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="28"><rect width="32" height="28" fill="#fff"></rect><path d="M18.19 20.76 A7 7 0 0 1 14.27 18.01" stroke="#000" stroke-width="5" fill="none"></path></mask>
+    <mask id="kpm-b" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="28"><rect width="32" height="28" fill="#fff"></rect><path d="M13.81 7.24 A7 7 0 0 1 17.73 9.99" stroke="#000" stroke-width="5" fill="none"></path></mask>
+  </defs>
+  <circle cx="12" cy="14" r="7" stroke="var(--kp-text)" stroke-width="3.2" fill="none" mask="url(#kpm-a)"></circle>
+  <circle cx="20" cy="14" r="7" stroke="var(--kp-accent)" stroke-width="3.2" fill="none" mask="url(#kpm-b)"></circle>
+</svg>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <h1 style="margin: 0; font-size: 60px; font-weight: 600; letter-spacing: -0.03em; line-height: 1">knutpunkt</h1>
+        <p style="margin: 0; font-size: 17px; color: var(--kp-muted)">A Kanban board that lives in a folder on your machine.</p>
+      </div>
+    </div>
+    <div style="flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; font-size: 14px; line-height: 1.5">
+      <div style="display: flex; flex-direction: column; gap: 4px"><strong style="font-size: 15px">The task is the hero</strong><span style="color: var(--kp-muted)">Neutral lanes, plain cards, full titles. Only exceptions get a label.</span></div>
+      <div style="display: flex; flex-direction: column; gap: 4px"><strong style="font-size: 15px">Rope means you can act</strong><span style="color: var(--kp-muted)">The accent is kept for the mark, the primary action, focus and selection.</span></div>
+      <div style="display: flex; flex-direction: column; gap: 4px"><strong style="font-size: 15px">One knot, two themes</strong><span style="color: var(--kp-muted)">Every colour is a token with its own light and dark value.</span></div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px">
+    <div class="kp" data-theme="light" style="border: 1px solid var(--kp-line); border-radius: 16px; padding: 28px; display: flex; flex-direction: column; gap: 22px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 600">Light</h2>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px">
+        <div class="sw"><b style="background: var(--kp-bg)"></b>bg<span>#F4F4F5</span></div>
+        <div class="sw"><b style="background: var(--kp-surface)"></b>surface<span>#FFFFFF</span></div>
+        <div class="sw"><b style="background: var(--kp-lane)"></b>lane<span>#E9E9EC</span></div>
+        <div class="sw"><b style="background: var(--kp-text)"></b>text<span>#18181B</span></div>
+        <div class="sw"><b style="background: var(--kp-muted)"></b>muted<span>#5B5B66</span></div>
+        <div class="sw"><b style="background: var(--kp-accent)"></b>tarred rope<span>#9A5B13</span></div>
+        <div class="sw"><b style="background: var(--kp-planned)"></b>planned<span>#7A7A86</span></div>
+        <div class="sw"><b style="background: var(--kp-ongoing)"></b>ongoing<span>#2563EB</span></div>
+        <div class="sw"><b style="background: var(--kp-done)"></b>done<span>#2F855A</span></div>
+        <div class="sw"><b style="background: var(--kp-hi)"></b>high priority<span>#B42318</span></div>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
+        <button class="btn" style="border: 0; background: var(--kp-accent); color: var(--kp-on-accent)">New task</button>
+        <button class="btn" style="border: 1px solid var(--kp-line); background: var(--kp-surface); color: var(--kp-text)">Cancel</button>
+        <button class="btn" style="border: 0; background: transparent; color: var(--kp-hi)">Delete task</button>
+        <span style="font-size: 12px; font-weight: 600; color: var(--kp-hi); background: var(--kp-hi-bg); padding: 3px 8px; border-radius: 6px">High</span>
+        <span style="font-size: 12px; font-weight: 500; color: var(--kp-muted); background: var(--kp-chip); padding: 3px 8px; border-radius: 6px">Low</span>
+        <span style="font-size: 12px; color: var(--kp-muted); background: var(--kp-chip); padding: 3px 8px; border-radius: 6px">host</span>
+      </div>
+      <div style="background: var(--kp-lane); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+        <div style="background: var(--kp-surface); border: 1px solid var(--kp-line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 15px; font-weight: 500; line-height: 1.35">test: compositor Chrome check fails at file level after the Node suite</span>
+          <div style="display: flex; gap: 6px; align-items: center"><span style="font: 500 12px 'IBM Plex Mono', monospace; color: var(--kp-muted)">#85</span><span style="font-size: 12px; color: var(--kp-muted); background: var(--kp-chip); padding: 2px 7px; border-radius: 6px">host</span></div>
+        </div>
+        <span style="font-size: 13px; color: var(--kp-muted)">Medium priority is the default, so it carries no label.</span>
+      </div>
+    </div>
+
+    <div class="kp" data-theme="dark" style="border: 1px solid var(--kp-line); border-radius: 16px; padding: 28px; display: flex; flex-direction: column; gap: 22px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 600">Dark</h2>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px">
+        <div class="sw"><b style="background: var(--kp-bg)"></b>bg<span>#1A1B1F</span></div>
+        <div class="sw"><b style="background: var(--kp-surface)"></b>surface<span>#2A2C33</span></div>
+        <div class="sw"><b style="background: var(--kp-lane)"></b>lane<span>#212227</span></div>
+        <div class="sw"><b style="background: var(--kp-text)"></b>text<span>#ECECEE</span></div>
+        <div class="sw"><b style="background: var(--kp-muted)"></b>muted<span>#A3A3AD</span></div>
+        <div class="sw"><b style="background: var(--kp-accent)"></b>hemp rope<span>#E0A75E</span></div>
+        <div class="sw"><b style="background: var(--kp-planned)"></b>planned<span>#8E8E99</span></div>
+        <div class="sw"><b style="background: var(--kp-ongoing)"></b>ongoing<span>#7AA7FF</span></div>
+        <div class="sw"><b style="background: var(--kp-done)"></b>done<span>#5CC08A</span></div>
+        <div class="sw"><b style="background: var(--kp-hi)"></b>high priority<span>#FF9C8F</span></div>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
+        <button class="btn" style="border: 0; background: var(--kp-accent); color: var(--kp-on-accent)">New task</button>
+        <button class="btn" style="border: 1px solid var(--kp-line); background: var(--kp-surface); color: var(--kp-text)">Cancel</button>
+        <button class="btn" style="border: 0; background: transparent; color: var(--kp-hi)">Delete task</button>
+        <span style="font-size: 12px; font-weight: 600; color: var(--kp-hi); background: var(--kp-hi-bg); padding: 3px 8px; border-radius: 6px">High</span>
+        <span style="font-size: 12px; font-weight: 500; color: var(--kp-muted); background: var(--kp-chip); padding: 3px 8px; border-radius: 6px">Low</span>
+        <span style="font-size: 12px; color: var(--kp-muted); background: var(--kp-chip); padding: 3px 8px; border-radius: 6px">host</span>
+      </div>
+      <div style="background: var(--kp-lane); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+        <div style="background: var(--kp-surface); border: 1px solid var(--kp-line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 15px; font-weight: 500; line-height: 1.35">test: compositor Chrome check fails at file level after the Node suite</span>
+          <div style="display: flex; gap: 6px; align-items: center"><span style="font: 500 12px 'IBM Plex Mono', monospace; color: var(--kp-muted)">#85</span><span style="font-size: 12px; color: var(--kp-muted); background: var(--kp-chip); padding: 2px 7px; border-radius: 6px">host</span></div>
+        </div>
+        <span style="font-size: 13px; color: var(--kp-muted)">Dark is its own palette: warm graphite, lighter hemp accent.</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; padding-top: 24px; border-top: 1px solid var(--kp-line)">
+    <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 28px; font-weight: 600; letter-spacing: -0.02em">IBM Plex Sans</span><span style="font-size: 13px; color: var(--kp-muted)">Interface and task titles · 400, 500, 600</span><span style="font: 500 15px 'IBM Plex Mono', monospace">Plex Mono <span style="font: 400 13px 'IBM Plex Sans', sans-serif; color: var(--kp-muted)">for IDs, paths and the editor</span></span></div>
+    <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 15px; font-weight: 500">Card title 15 / 500</span><span style="font-size: 14px">Body 14 / 400</span><span style="font-size: 13px; font-weight: 500; color: var(--kp-muted)">Field label 13 / 500</span></div>
+    <div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.5; color: var(--kp-muted)"><span><strong style="color: var(--kp-text)">Radius</strong> 6 chip · 10 card · 12 lane · 16 dialog</span><span><strong style="color: var(--kp-text)">Spacing</strong> 4 px grid, 12 between cards</span><span><strong style="color: var(--kp-text)">Elevation</strong> only the dialog and dragged cards</span></div>
+    <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; font-weight: 500; color: var(--kp-muted)">Accent: chosen and previous</span>
+      <div style="display: flex; gap: 10px; align-items: center"><span style="width: 40px; height: 28px; border-radius: 6px; background: #9A5B13"></span><span style="width: 40px; height: 28px; border-radius: 6px; background: #E0A75E"></span><span style="font-size: 13px">Rope, light and dark</span></div>
+      <div style="display: flex; gap: 10px; align-items: center"><span style="width: 40px; height: 28px; border-radius: 6px; background: #4338CA"></span><span style="width: 40px; height: 28px; border-radius: 6px; background: #A5B4FC"></span><span style="font-size: 13px; color: var(--kp-muted)">Indigo, previous version</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

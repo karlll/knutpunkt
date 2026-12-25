@@ -97,16 +97,15 @@ export const WithContent: Story = {
   },
 }
 
-export const ThemeToggleDemo: Story = {
+export const AppearanceDemo: Story = {
   render: (args) => (
     <div className="h-screen flex flex-col">
       <Header {...args} />
       <main className="flex-1 p-6 flex items-center justify-center">
         <div className="text-center space-y-4">
-          <h2 className="text-2xl font-bold">Theme Toggle Demo</h2>
+          <h2 className="text-2xl font-bold">Appearance</h2>
           <p className="text-muted-foreground max-w-md">
-            Click the theme toggle button in the header to switch between light and dark modes.
-            Notice how the logo automatically changes color to match the theme.
+            Open board settings to change the appearance. The logo follows the selected theme.
           </p>
         </div>
       </main>

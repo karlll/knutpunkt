@@ -20,6 +20,21 @@ function makeTask(id: string, status: TaskStatus, order: number): Task {
 
 describe('applyDragResult', () => {
   describe('reordering within same column', () => {
+    it('uses positions rather than sparse stored order values', () => {
+      const tasks = [
+        makeTask('a', 'planned', 2),
+        makeTask('b', 'planned', 3),
+        makeTask('c', 'planned', 4),
+      ]
+
+      const result = applyDragResult(tasks, 'a', {
+        targetStatus: 'planned',
+        targetOrder: 2,
+      })
+
+      expect(result.map((task) => task.id)).toEqual(['b', 'a', 'c'])
+    })
+
     it('moves task down within column (1 → 3)', () => {
       const tasks = [
         makeTask('a', 'planned', 1),

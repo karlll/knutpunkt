@@ -18,6 +18,7 @@ import {
 import { TaskDialog } from './TaskDialog'
 import type { Task } from '@/lib/api'
 import { ChevronLeft, ChevronRight, Eye } from 'lucide-react'
+import './secondary-surfaces.css'
 
 interface ArchiveDialogProps {
   tasks: Task[]
@@ -39,7 +40,8 @@ export function ArchiveDialog({ tasks, open, onOpenChange }: ArchiveDialogProps)
 
   // Calculate pagination
   const totalPages = Math.ceil(sortedTasks.length / TASKS_PER_PAGE)
-  const startIndex = (currentPage - 1) * TASKS_PER_PAGE
+  const page = Math.min(currentPage, Math.max(totalPages, 1))
+  const startIndex = (page - 1) * TASKS_PER_PAGE
   const endIndex = startIndex + TASKS_PER_PAGE
   const currentTasks = sortedTasks.slice(startIndex, endIndex)
 
@@ -66,36 +68,36 @@ export function ArchiveDialog({ tasks, open, onOpenChange }: ArchiveDialogProps)
   }
 
   const goToNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1)
+    if (page < totalPages) {
+      setCurrentPage(page + 1)
     }
   }
 
   const goToPreviousPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1)
+    if (page > 1) {
+      setCurrentPage(page - 1)
     }
   }
 
   return (
     <>
       <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent size="2xl" className="max-h-[90vh] overflow-hidden flex flex-col">
-          <DialogHeader>
-            <DialogTitle>Archived Tasks</DialogTitle>
+        <DialogContent size="2xl" className="kp-secondary-dialog kp-archive-dialog">
+          <DialogHeader className="kp-secondary-header">
+            <DialogTitle>Archived tasks</DialogTitle>
             <DialogDescription>
-              Viewing {sortedTasks.length} archived task{sortedTasks.length !== 1 ? 's' : ''} from the done column.
+              {sortedTasks.length} Done task{sortedTasks.length !== 1 ? 's' : ''} beyond the board&apos;s visible limit.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex-1 overflow-auto">
+          <div className="kp-archive-table">
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-[80px]">Task #</TableHead>
                   <TableHead>Title</TableHead>
                   <TableHead className="w-[100px]">Status</TableHead>
-                  <TableHead className="w-[140px]">Last Updated</TableHead>
+                  <TableHead className="w-[140px]">Last updated</TableHead>
                   <TableHead className="w-[80px]">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -122,7 +124,7 @@ export function ArchiveDialog({ tasks, open, onOpenChange }: ArchiveDialogProps)
                           size="sm"
                           variant="ghost"
                           onClick={() => handleViewTask(task)}
-                          className="h-8 w-8 p-0"
+                          className="h-10 w-10 p-0"
                         >
                           <Eye className="h-4 w-4" />
                           <span className="sr-only">View task</span>
@@ -139,14 +141,14 @@ export function ArchiveDialog({ tasks, open, onOpenChange }: ArchiveDialogProps)
           {totalPages > 1 && (
             <div className="flex items-center justify-between border-t pt-4">
               <div className="text-sm text-muted-foreground">
-                Page {currentPage} of {totalPages} ({sortedTasks.length} total tasks)
+                Page {page} of {totalPages} ({sortedTasks.length} total tasks)
               </div>
               <div className="flex gap-2">
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={goToPreviousPage}
-                  disabled={currentPage === 1}
+                  disabled={page === 1}
                 >
                   <ChevronLeft className="h-4 w-4 mr-1" />
                   Previous
@@ -155,7 +157,7 @@ export function ArchiveDialog({ tasks, open, onOpenChange }: ArchiveDialogProps)
                   size="sm"
                   variant="outline"
                   onClick={goToNextPage}
-                  disabled={currentPage === totalPages}
+                  disabled={page === totalPages}
                 >
                   Next
                   <ChevronRight className="h-4 w-4 ml-1" />

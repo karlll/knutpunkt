@@ -1,0 +1,54 @@
+.kp-secondary-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(calc(100vw - 24px), 72rem);
+  max-height: calc(100dvh - 24px);
+  overflow: hidden;
+  border-color: var(--kp-line);
+  border-radius: var(--kp-radius-dialog);
+  background: var(--kp-surface);
+  box-shadow: var(--kp-shadow-dialog);
+}
+
+.kp-secondary-header {
+  padding-right: 32px;
+}
+
+.kp-archive-table {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+
+.kp-archive-table table {
+  min-width: 600px;
+}
+
+.kp-terminal-dialog {
+  height: min(600px, calc(100dvh - 24px));
+}
+
+.kp-terminal-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--kp-muted);
+}
+
+.kp-tabs-list {
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex-shrink: 0;
+}
+
+.kp-tabs-list > div {
+  flex: none;
+}
+
+.kp-tab-trigger {
+  min-height: 40px;
+  padding-right: 44px;
+}

@@ -42,7 +42,7 @@ data class AppConfig(
 // Global config set by CLI parsing, read by module()
 lateinit var appConfig: AppConfig
 
-class KnutpunktCommand : CliktCommand(name = "knutpunkt") {
+class KnutpunktCommand(private val startServer: (AppConfig) -> Unit = ::startKnutpunktServer) : CliktCommand(name = "knutpunkt") {
     override fun help(context: com.github.ajalt.clikt.core.Context) = "Knutpunkt — Kanban task board server"
 
     private val configFilePath: Path? by option(
@@ -128,12 +128,7 @@ class KnutpunktCommand : CliktCommand(name = "knutpunkt") {
         println("Tasks directory: ${appConfig.tasksDirectory}")
         println("Cache enabled: ${appConfig.enableCache}")
 
-        embeddedServer(
-            Netty,
-            port = appConfig.port,
-            host = appConfig.host,
-            module = Application::module
-        ).start(wait = true)
+        startServer(appConfig)
     }
 
     companion object {
@@ -144,6 +139,15 @@ class KnutpunktCommand : CliktCommand(name = "knutpunkt") {
         const val DEFAULT_TERMINAL_BUFFER = 100
         const val DEFAULT_SSE_KEEPALIVE = 15L
     }
+}
+
+private fun startKnutpunktServer(config: AppConfig) {
+    embeddedServer(
+        Netty,
+        port = config.port,
+        host = config.host,
+        module = Application::module
+    ).start(wait = true)
 }
 
 private fun HoconApplicationConfig.stringOrDefault(key: String, default: String): String =

@@ -94,6 +94,9 @@ export interface paths {
          *
          *     Useful for clients to adapt their behavior based on backend capabilities
          *     (e.g., show/hide terminal UI based on terminal.enabled setting).
+         *     `title` is the effective board title, including any runtime override.
+         *     `title.default` is the read-only startup title resolved from the CLI,
+         *     configuration file, or built-in default; runtime updates do not change it.
          */
         get: operations["getSettings"];
         /**
@@ -310,6 +313,7 @@ export interface components {
              */
             description?: string;
         };
+        /** @description Settings include the effective title under `title` and the read-only configured startup title under `title.default`. */
         SettingsResponse: {
             settings: components["schemas"]["Setting"][];
         };
@@ -719,6 +723,16 @@ export interface operations {
                     /**
                      * @example {
                      *       "settings": [
+                     *         {
+                     *           "key": "title",
+                     *           "value": "My Board",
+                     *           "description": "Application title"
+                     *         },
+                     *         {
+                     *           "key": "title.default",
+                     *           "value": "Knutpunkt",
+                     *           "description": "Configured startup title"
+                     *         },
                      *         {
                      *           "key": "server.port",
                      *           "value": "8080",

@@ -1,20 +1,20 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Input } from '@/components/ui/input'
 import { useSettings, type AppSettings } from '@/hooks/useSettings'
 import { BackendSettingsDialog } from './BackendSettingsDialog'
-import { api } from '@/lib/api'
+import { api, type SettingsResponse } from '@/lib/api'
+import { useThemeStore, type Theme } from '@/stores/themeStore'
+import './SettingsDialog.css'
 
 interface SettingsDialogProps {
   open: boolean
@@ -25,10 +25,19 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   const [settings, updateSettings] = useSettings()
   const [formData, setFormData] = useState<AppSettings>(settings)
   const [titleValue, setTitleValue] = useState('')
+  const [doneValue, setDoneValue] = useState(String(settings.maxDoneTasksVisible))
+  const [doneError, setDoneError] = useState(false)
+  const [titleError, setTitleError] = useState<'empty' | 'save' | null>(null)
+  const [titleDirty, setTitleDirty] = useState(false)
+  const titleDirtyRef = useRef(false)
+  const titleSavingRef = useRef(false)
+  const closeAfterTitleSaveRef = useRef(false)
   const [backendSettingsOpen, setBackendSettingsOpen] = useState(false)
+  const theme = useThemeStore((state) => state.theme)
+  const setTheme = useThemeStore((state) => state.setTheme)
   const queryClient = useQueryClient()
 
-  const { data: backendSettings } = useQuery({
+  const { data: backendSettings, isError: settingsLoadError, refetch: refetchSettings } = useQuery({
     queryKey: ['backendSettings'],
     queryFn: () => api.settings.get(),
     staleTime: 5 * 60 * 1000,
@@ -36,8 +45,28 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
 
   const titleMutation = useMutation({
     mutationFn: (newTitle: string) => api.settings.update('title', newTitle),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['backendSettings'] })
+    onSuccess: (_result, savedTitle) => {
+      titleSavingRef.current = false
+      titleDirtyRef.current = false
+      setTitleDirty(false)
+      setTitleValue(savedTitle)
+      setTitleError(null)
+      queryClient.setQueryData<SettingsResponse>(['backendSettings'], (current) => current && ({
+        ...current,
+        settings: current.settings.map((setting) =>
+          setting.key === 'title' ? { ...setting, value: savedTitle } : setting
+        ),
+      }))
+      void queryClient.invalidateQueries({ queryKey: ['backendSettings'] })
+      if (closeAfterTitleSaveRef.current) {
+        closeAfterTitleSaveRef.current = false
+        onOpenChange(false)
+      }
+    },
+    onError: () => {
+      titleSavingRef.current = false
+      closeAfterTitleSaveRef.current = false
+      setTitleError('save')
     },
   })
 
@@ -48,133 +77,196 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
   useEffect(() => {
     if (open) {
       setFormData(settings)
-      setTitleValue(backendTitle)
+      setDoneValue(String(settings.maxDoneTasksVisible))
+      setDoneError(false)
     }
     // Only re-initialize when dialog opens, not when backend data re-fetches
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
-  const handleSave = () => {
-    updateSettings(formData)
-    if (titleValue.trim() && titleValue !== backendTitle) {
-      titleMutation.mutate(titleValue.trim())
-    }
-    onOpenChange(false)
-  }
-
-  const handleCancel = () => {
-    setFormData(settings) // Reset to current settings
-    onOpenChange(false)
-  }
+  useEffect(() => {
+    if (open && !titleDirty) setTitleValue(backendTitle)
+  }, [open, backendTitle, titleDirty])
 
   const handleMaxTasksChange = (value: string) => {
-    const num = parseInt(value, 10)
-    if (!isNaN(num) && num >= 1 && num <= 50) {
-      setFormData({ ...formData, maxDoneTasksVisible: num })
+    setDoneValue(value)
+    if (/^\d+$/.test(value)) {
+      const num = Number(value)
+      if (num >= 1 && num <= 50) {
+        setDoneError(false)
+        const next = { ...formData, maxDoneTasksVisible: num }
+        setFormData(next)
+        updateSettings({ maxDoneTasksVisible: num })
+        return
+      }
     }
+    setDoneError(true)
+  }
+
+  const adjustDone = (delta: number) => {
+    const current = /^\d+$/.test(doneValue) ? Number(doneValue) : formData.maxDoneTasksVisible
+    handleMaxTasksChange(String(Math.max(1, Math.min(50, current + delta))))
+  }
+
+  const saveTitle = (closeAfterSave = false) => {
+    if (titleSavingRef.current) {
+      if (closeAfterSave) closeAfterTitleSaveRef.current = true
+      return
+    }
+    if (!titleDirtyRef.current) {
+      if (closeAfterSave) onOpenChange(false)
+      return
+    }
+    const nextTitle = titleValue.trim()
+    if (!nextTitle) {
+      setTitleError('empty')
+      return
+    }
+    if (nextTitle === backendTitle) {
+      titleDirtyRef.current = false
+      setTitleDirty(false)
+      setTitleValue(backendTitle)
+      setTitleError(null)
+      if (closeAfterSave) onOpenChange(false)
+      return
+    }
+    closeAfterTitleSaveRef.current = closeAfterSave
+    titleSavingRef.current = true
+    setTitleError(null)
+    titleMutation.mutate(nextTitle)
+  }
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) onOpenChange(true)
+    else saveTitle(true)
+  }
+
+  const discardTitle = () => {
+    titleDirtyRef.current = false
+    setTitleDirty(false)
+    setTitleValue(backendTitle)
+    setTitleError(null)
   }
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogContent className="kp-settings-dialog sm:max-w-[640px]">
+          <DialogHeader className="kp-settings-header">
             <DialogTitle>Settings</DialogTitle>
-            <DialogDescription>
-              Configure your application preferences.
-            </DialogDescription>
+            <DialogDescription>Changes save as you make them</DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-6 py-4">
-            {/* Application Settings Section */}
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-sm font-semibold mb-3">Application</h3>
-                <div className="space-y-2">
-                  <Label htmlFor="app-title">Title</Label>
-                  <p className="text-sm text-muted-foreground mb-2">
-                    Application title shown in the header and browser tab
-                  </p>
-                  <Input
-                    id="app-title"
-                    type="text"
-                    value={titleValue}
-                    onChange={(e) => setTitleValue(e.target.value)}
-                    placeholder="Knutpunkt"
-                    className="w-64"
-                  />
-                </div>
+          <div className="kp-settings-body">
+            <div className="kp-settings-row">
+              <div className="kp-settings-label">
+                <Label htmlFor="app-title">Board title</Label>
+                <p>Shown in the header and browser tab. Replaces the server&apos;s default title.</p>
+              </div>
+              <Input
+                id="app-title"
+                type="text"
+                value={titleValue}
+                onChange={(event) => {
+                  titleDirtyRef.current = true
+                  setTitleDirty(true)
+                  setTitleValue(event.target.value)
+                }}
+                onBlur={() => saveTitle()}
+                readOnly={titleMutation.isPending}
+                disabled={!backendSettings}
+                aria-invalid={titleError !== null}
+                aria-describedby={titleError ? 'title-save-error' : undefined}
+              />
+            </div>
+            {titleError && (
+              <div className="kp-settings-error">
+                <p id="title-save-error" role="alert">
+                  {titleError === 'empty'
+                    ? 'Enter a board title.'
+                    : "Couldn't save the board title. Check the server and try again."}
+                </p>
+                {titleError === 'save' && (
+                  <button type="button" onClick={() => saveTitle()}>Try again</button>
+                )}
+                <button type="button" onClick={discardTitle}>Discard title change</button>
+              </div>
+            )}
+            {settingsLoadError && !backendSettings && (
+              <div className="kp-settings-error">
+                <p role="alert">Couldn&apos;t load the board title.</p>
+                <button type="button" onClick={() => void refetchSettings()}>Try again</button>
+              </div>
+            )}
+
+            <div className="kp-settings-row">
+              <div className="kp-settings-label">
+                <Label id="appearance">Appearance</Label>
+                <p>Follow your system, or pick one</p>
+              </div>
+              <div className="kp-theme-segment" role="radiogroup" aria-labelledby="appearance">
+                {(['system', 'light', 'dark'] as Theme[]).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={theme === value}
+                    onClick={() => setTheme(value)}
+                  >
+                    {value[0].toUpperCase() + value.slice(1)}
+                  </button>
+                ))}
               </div>
             </div>
 
-            {/* Editor Settings Section */}
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-sm font-semibold mb-3">Editor Settings</h3>
-                <div className="flex items-center justify-between space-x-2">
-                  <div className="space-y-0.5">
-                    <Label htmlFor="vim-mode">VIM Mode</Label>
-                    <p className="text-sm text-muted-foreground">
-                      Enable VIM keybindings in the markdown editor
-                    </p>
-                  </div>
-                  <Switch
-                    id="vim-mode"
-                    checked={formData.vimMode}
-                    onCheckedChange={(checked) =>
-                      setFormData({ ...formData, vimMode: checked })
-                    }
-                  />
-                </div>
+            <div className="kp-settings-row">
+              <div className="kp-settings-label">
+                <Label htmlFor="vim-mode">Vim keybindings</Label>
+                <p>In the Markdown editor</p>
+              </div>
+              <Switch
+                id="vim-mode"
+                checked={formData.vimMode}
+                onCheckedChange={(checked) => {
+                  const next = { ...formData, vimMode: checked }
+                  setFormData(next)
+                  updateSettings({ vimMode: checked })
+                }}
+              />
+            </div>
+
+            <div className="kp-settings-row">
+              <div className="kp-settings-label">
+                <Label htmlFor="max-done-tasks">Done cards shown</Label>
+                <p>Done cards beyond this limit appear in the archive</p>
+                {doneError && <p className="kp-settings-error" role="alert">Pick a number from 1 to 50.</p>}
+              </div>
+              <div className={`kp-done-stepper${doneError ? ' kp-done-stepper-error' : ''}`}>
+                <button type="button" aria-label="Fewer" onClick={() => adjustDone(-1)}>−</button>
+                <Input
+                  id="max-done-tasks"
+                  type="text"
+                  inputMode="numeric"
+                  value={doneValue}
+                  onChange={(event) => handleMaxTasksChange(event.target.value)}
+                  aria-invalid={doneError}
+                />
+                <button type="button" aria-label="More" onClick={() => adjustDone(1)}>+</button>
               </div>
             </div>
 
-            {/* Display Settings Section */}
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-sm font-semibold mb-3">Display Settings</h3>
-                <div className="space-y-2">
-                  <Label htmlFor="max-done-tasks">
-                    Maximum Done Tasks Visible
-                  </Label>
-                  <p className="text-sm text-muted-foreground mb-2">
-                    Number of tasks to show in the Done column before archiving (1-50)
-                  </p>
-                  <Input
-                    id="max-done-tasks"
-                    type="number"
-                    min="1"
-                    max="50"
-                    value={formData.maxDoneTasksVisible}
-                    onChange={(e) => handleMaxTasksChange(e.target.value)}
-                    className="w-32"
-                  />
-                </div>
-              </div>
-            </div>
+            <button type="button" className="kp-server-settings-link" aria-label="Server settings" onClick={() => setBackendSettingsOpen(true)}>
+              <span>
+                <b>Server settings</b>
+                <span>Port, storage folder, terminal. Read-only.</span>
+              </span>
+              <span aria-hidden="true">›</span>
+            </button>
           </div>
-
-          <DialogFooter className="flex justify-between">
-            <Button
-              variant="ghost"
-              onClick={() => setBackendSettingsOpen(true)}
-            >
-              Show Backend Settings
-            </Button>
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={handleCancel}>
-                Cancel
-              </Button>
-              <Button onClick={handleSave}>Save Changes</Button>
-            </div>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <BackendSettingsDialog
-        open={backendSettingsOpen}
-        onOpenChange={setBackendSettingsOpen}
-      />
+      <BackendSettingsDialog open={backendSettingsOpen} onOpenChange={setBackendSettingsOpen} />
     </>
   )
 }

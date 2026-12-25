@@ -10,7 +10,7 @@ interface WorkflowPaneStore {
 export const useWorkflowPaneStore = create<WorkflowPaneStore>()(
   persist(
     (set) => ({
-      isExpanded: true,
+      isExpanded: false,
       setExpanded: (expanded) => set({ isExpanded: expanded }),
       toggleExpanded: () => set((state) => ({ isExpanded: !state.isExpanded })),
     }),

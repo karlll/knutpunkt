@@ -2,6 +2,20 @@ import '@testing-library/jest-dom'
 import { afterEach } from 'vitest'
 import { cleanup } from '@testing-library/react'
 
+// Node 26 may expose no usable localStorage to jsdom without a backing file.
+if (typeof localStorage === 'undefined') {
+  const data = new Map<string, string>()
+  const storage: Storage = {
+    get length() { return data.size },
+    clear: () => data.clear(),
+    getItem: (key) => data.get(key) ?? null,
+    key: (index) => Array.from(data.keys())[index] ?? null,
+    removeItem: (key) => { data.delete(key) },
+    setItem: (key, value) => { data.set(key, String(value)) },
+  }
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage })
+}
+
 // Cleanup after each test
 afterEach(() => {
   cleanup()
@@ -36,7 +50,7 @@ class MockEventSource {
     this.readyState = 2 // CLOSED
   }
 
-  dispatchEvent(_event: Event): boolean {
+  dispatchEvent(): boolean {
     return true
   }
 }

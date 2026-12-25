@@ -1,96 +1,87 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import { Archive, Check, Plus } from 'lucide-react'
 import { TaskCard } from './TaskCard'
 import { ArchiveDialog } from './ArchiveDialog'
+import { matchesTaskFilter } from './taskFilter'
 import type { Task, TaskStatus } from '@/lib/api'
-import { cn } from '@/lib/utils'
-import { Archive } from 'lucide-react'
+import './kanban.css'
 
 interface KanbanColumnProps {
   status: TaskStatus
   tasks: Task[]
   title: string
   maxVisibleTasks?: number
+  filter?: string
+  onCreateTask?: (status: TaskStatus) => void
+  onMoveTask?: (task: Task, status: TaskStatus) => void
+  onDeleteTask?: (task: Task) => void
+  movingDisabled?: boolean
+  dropSlot?: { beforeId: string | null; height: number }
 }
 
-const statusColors = {
-  planned: 'bg-[color-mix(in_srgb,var(--ctp-lavender)_15%,var(--background))] border-[color-mix(in_srgb,var(--ctp-lavender)_25%,var(--background))]',
-  ongoing: 'bg-[color-mix(in_srgb,var(--ctp-blue)_15%,var(--background))] border-[color-mix(in_srgb,var(--ctp-blue)_25%,var(--background))]',
-  done: 'bg-[color-mix(in_srgb,var(--ctp-green)_15%,var(--background))] border-[color-mix(in_srgb,var(--ctp-green)_25%,var(--background))]',
+const emptyMessages: Record<TaskStatus, { title: string; hint: string }> = {
+  planned: { title: 'Nothing planned', hint: 'Create a task to get started' },
+  ongoing: { title: 'Nothing in progress', hint: 'Drag a card here to start it' },
+  done: { title: 'Nothing completed', hint: 'Drag a card here when it is complete' },
 }
 
-export function KanbanColumn({ status, tasks, title, maxVisibleTasks }: KanbanColumnProps) {
+export function KanbanColumn({ status, tasks, title, maxVisibleTasks, filter = '', onCreateTask, onMoveTask, onDeleteTask, movingDisabled, dropSlot }: KanbanColumnProps) {
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false)
-  const { setNodeRef, isOver } = useDroppable({
-    id: status,
-  })
-
-  // Limit visible tasks if maxVisibleTasks is set
-  const visibleTasks = maxVisibleTasks ? tasks.slice(0, maxVisibleTasks) : tasks
-  const archivedTasks = maxVisibleTasks && tasks.length > maxVisibleTasks
-    ? tasks.slice(maxVisibleTasks)
-    : []
-  const hasArchivedTasks = archivedTasks.length > 0
-
-  const taskIds = visibleTasks.map((task) => task.id)
+  const { setNodeRef } = useDroppable({ id: status })
+  const boardTasks = maxVisibleTasks ? tasks.slice(0, maxVisibleTasks) : tasks
+  const overflowTasks = maxVisibleTasks ? tasks.slice(maxVisibleTasks) : []
+  const visibleTasks = boardTasks.filter((task) => matchesTaskFilter(task, filter))
+  const archivedTasks = overflowTasks.filter((task) => matchesTaskFilter(task, filter))
+  const count = visibleTasks.length + archivedTasks.length
 
   return (
     <>
-    <div className="flex flex-col h-full min-w-[300px] max-w-[350px]">
-      <Card className={cn('flex flex-col h-full', statusColors[status])}>
-        <CardHeader>
-          <CardTitle className="flex items-center justify-between text-sm font-medium">
-            <span>{title}</span>
-            <span className="text-muted-foreground">({tasks.length})</span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex-1 overflow-hidden flex flex-col">
-          <div
-            ref={setNodeRef}
-            className={cn(
-              'space-y-3 overflow-y-auto flex-1 p-1 rounded-md transition-colors',
-              isOver && 'bg-primary/10'
-            )}
-          >
-            <SortableContext items={taskIds} strategy={verticalListSortingStrategy}>
-              {visibleTasks.map((task) => (
-                <TaskCard key={task.id} task={task} compact={status === 'done'} />
-              ))}
-            </SortableContext>
-            {tasks.length === 0 && (
-              <div className="flex items-center justify-center h-32 text-sm text-muted-foreground">
-                No tasks
-              </div>
-            )}
-          </div>
-
-          {/* Archive button */}
-          {hasArchivedTasks && (
-            <div className="pt-3 border-t mt-3">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full justify-start text-muted-foreground hover:text-foreground"
-                onClick={() => setArchiveDialogOpen(true)}
-              >
-                <Archive className="h-4 w-4 mr-2" />
-                View {archivedTasks.length} archived task{archivedTasks.length !== 1 ? 's' : ''}
-              </Button>
+      <section className="kp-lane" aria-label={`${title}, ${count} ${count === 1 ? 'task' : 'tasks'}`}>
+        <div className="kp-lane-header">
+          <span className={`kp-status-dot kp-status-${status}`} aria-hidden="true">
+            {status === 'done' && <Check size={9} strokeWidth={3} />}
+          </span>
+          <h2>{title}</h2>
+          <span className="kp-lane-count">{count}</span>
+          {status !== 'done' && (
+            <button
+              type="button"
+              className="kp-lane-add"
+              aria-label={`Add task to ${title}`}
+              onClick={() => onCreateTask?.(status)}
+              disabled={!onCreateTask}
+            >
+              <Plus size={16} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        <div ref={setNodeRef} className="kp-lane-list">
+          <SortableContext items={visibleTasks.map((task) => task.id)} strategy={verticalListSortingStrategy}>
+            {visibleTasks.map((task) => (
+              <Fragment key={task.id}>
+                {dropSlot?.beforeId === task.id && <div className="kp-drop-slot" style={{ height: dropSlot.height }} aria-hidden="true" />}
+                <TaskCard task={task} compact={status === 'done'} onMove={movingDisabled ? undefined : onMoveTask} onDelete={onDeleteTask} movingDisabled={movingDisabled} />
+              </Fragment>
+            ))}
+            {dropSlot?.beforeId === null && <div className="kp-drop-slot" style={{ height: dropSlot.height }} aria-hidden="true" />}
+          </SortableContext>
+          {visibleTasks.length === 0 && !dropSlot && (
+            <div className="kp-lane-empty">
+              <span>{filter.trim() ? 'No matching tasks on board' : emptyMessages[status].title}</span>
+              <span>{filter.trim() ? 'Try a different filter' : emptyMessages[status].hint}</span>
             </div>
           )}
-        </CardContent>
-      </Card>
-    </div>
-
-    {/* Archive Dialog */}
-    <ArchiveDialog
-      tasks={archivedTasks}
-      open={archiveDialogOpen}
-      onOpenChange={setArchiveDialogOpen}
-    />
+        </div>
+        {archivedTasks.length > 0 && (
+          <button type="button" className="kp-lane-archive" onClick={() => setArchiveDialogOpen(true)}>
+            <Archive size={16} aria-hidden="true" />
+            {archivedTasks.length} archived
+          </button>
+        )}
+      </section>
+      <ArchiveDialog tasks={archivedTasks} open={archiveDialogOpen} onOpenChange={setArchiveDialogOpen} />
     </>
   )
 }
