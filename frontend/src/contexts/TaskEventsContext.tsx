@@ -36,6 +36,20 @@ export function TaskEventsProvider({ children, enabled = true }: TaskEventsProvi
     const apiBase = import.meta.env.VITE_API_BASE_URL || '/api/v1'
     const eventSource = new EventSource(`${apiBase}/events/tasks`)
 
+    const refetchTasks = async () => {
+      // Invalidating replaces a running refetch, but would reuse an initial load. Cancel only
+      // that one: cancelling restores the pre-fetch data, dropping events applied since.
+      if (queryClient.getQueryData(['tasks']) === undefined) {
+        await queryClient.cancelQueries({ queryKey: ['tasks'] })
+      }
+      await queryClient.invalidateQueries({ queryKey: ['tasks'] })
+    }
+
+    // A list request already in flight may predate this event and would overwrite it.
+    const replaceInFlightFetch = () => {
+      if (queryClient.isFetching({ queryKey: ['tasks'] }) > 0) void refetchTasks()
+    }
+
     eventSource.onopen = () => {
       console.log('[SSE] Connected to task events')
       reconnectDelayRef.current = 1000
@@ -44,6 +58,7 @@ export function TaskEventsProvider({ children, enabled = true }: TaskEventsProvi
     eventSource.addEventListener('task.created', (event) => {
       try {
         const data: TaskEvent = JSON.parse(event.data)
+        replaceInFlightFetch()
 
         if (data.clientMutationId && pendingMutationsRef.current.has(data.clientMutationId)) {
           console.log('[SSE] Skipping own task.created event:', data.clientMutationId)
@@ -53,8 +68,8 @@ export function TaskEventsProvider({ children, enabled = true }: TaskEventsProvi
 
         console.log('[SSE] task.created:', data.taskId)
 
-        queryClient.setQueryData<Task[]>(['tasks'], (old = []) => {
-          if (old.some(t => t.id === data.task.id)) return old
+        queryClient.setQueryData<Task[]>(['tasks'], (old) => {
+          if (!old || old.some(t => t.id === data.task.id)) return old
           return [...old, data.task]
         })
       } catch (error) {
@@ -65,6 +80,7 @@ export function TaskEventsProvider({ children, enabled = true }: TaskEventsProvi
     eventSource.addEventListener('task.updated', (event) => {
       try {
         const data: TaskEvent = JSON.parse(event.data)
+        replaceInFlightFetch()
 
         if (data.clientMutationId && pendingMutationsRef.current.has(data.clientMutationId)) {
           console.log('[SSE] Skipping own task.updated event:', data.clientMutationId)
@@ -74,8 +90,8 @@ export function TaskEventsProvider({ children, enabled = true }: TaskEventsProvi
 
         console.log('[SSE] task.updated:', data.taskId)
 
-        queryClient.setQueryData<Task[]>(['tasks'], (old = []) =>
-          old.map(task => task.id === data.taskId ? data.task : task)
+        queryClient.setQueryData<Task[]>(['tasks'], (old) =>
+          old?.map(task => task.id === data.taskId ? data.task : task)
         )
       } catch (error) {
         console.error('[SSE] Failed to parse task.updated event:', error)
@@ -85,6 +101,7 @@ export function TaskEventsProvider({ children, enabled = true }: TaskEventsProvi
     eventSource.addEventListener('task.deleted', (event) => {
       try {
         const data: TaskEvent = JSON.parse(event.data)
+        replaceInFlightFetch()
 
         if (data.clientMutationId && pendingMutationsRef.current.has(data.clientMutationId)) {
           console.log('[SSE] Skipping own task.deleted event:', data.clientMutationId)
@@ -94,8 +111,8 @@ export function TaskEventsProvider({ children, enabled = true }: TaskEventsProvi
 
         console.log('[SSE] task.deleted:', data.taskId)
 
-        queryClient.setQueryData<Task[]>(['tasks'], (old = []) =>
-          old.filter(task => task.id !== data.taskId)
+        queryClient.setQueryData<Task[]>(['tasks'], (old) =>
+          old?.filter(task => task.id !== data.taskId)
         )
       } catch (error) {
         console.error('[SSE] Failed to parse task.deleted event:', error)
@@ -107,9 +124,11 @@ export function TaskEventsProvider({ children, enabled = true }: TaskEventsProvi
       console.debug('[SSE] Heartbeat received')
     })
 
-    // Handle ping event (connection established)
+    // The server pings once subscribed. It does not replay events, so refetch to pick up
+    // anything that changed before this connection or while reconnecting.
     eventSource.addEventListener('ping', () => {
       console.log('[SSE] Ping received - connection active')
+      void refetchTasks()
     })
 
     eventSource.onerror = (error) => {

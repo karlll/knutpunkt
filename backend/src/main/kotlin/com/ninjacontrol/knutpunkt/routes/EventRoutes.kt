@@ -8,6 +8,7 @@ import io.ktor.sse.ServerSentEvent
 import io.ktor.util.cio.ChannelWriteException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
@@ -32,12 +33,11 @@ fun Route.eventRoutes(
         }
 
         try {
-            // Send initial ping to establish connection
-            send(ServerSentEvent(data = "connected", event = "ping"))
-            logger.debug("Sent initial ping to client")
-
-            // Collect and send task events
-            taskEventService.events.collect { taskEvent ->
+            // Ping only once subscribed: clients refetch on ping, so any later change must be delivered
+            taskEventService.events.onSubscription {
+                send(ServerSentEvent(data = "connected", event = "ping"))
+                logger.debug("Sent initial ping to client")
+            }.collect { taskEvent ->
                 val eventData = Json.encodeToString(taskEvent)
                 send(ServerSentEvent(
                     data = eventData,

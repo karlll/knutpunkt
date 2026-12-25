@@ -1,8 +1,9 @@
 import React from 'react'
-import { renderHook, waitFor } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { useTaskEvents } from './useTaskEvents'
+import { useTaskEvents } from './taskEvents'
+import { TaskEventsProvider } from './TaskEventsContext'
 import type { Task } from '@/lib/api'
 import type { components } from '@/types/api'
 
@@ -50,7 +51,7 @@ class MockEventSource {
   }
 }
 
-describe('useTaskEvents', () => {
+describe('TaskEventsProvider', () => {
   let queryClient: QueryClient
   let eventSourceInstance: MockEventSource | null = null
 
@@ -82,7 +83,7 @@ describe('useTaskEvents', () => {
 
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>
-      {children}
+      <TaskEventsProvider>{children}</TaskEventsProvider>
     </QueryClientProvider>
   )
 
@@ -94,7 +95,13 @@ describe('useTaskEvents', () => {
   })
 
   it('does not connect when disabled', () => {
-    renderHook(() => useTaskEvents({ enabled: false }), { wrapper })
+    renderHook(() => useTaskEvents(), {
+      wrapper: ({ children }: { children: React.ReactNode }) => (
+        <QueryClientProvider client={queryClient}>
+          <TaskEventsProvider enabled={false}>{children}</TaskEventsProvider>
+        </QueryClientProvider>
+      ),
+    })
 
     expect(eventSourceInstance).toBeNull()
   })
@@ -379,5 +386,99 @@ describe('useTaskEvents', () => {
     }
 
     expect(errorSpy).toHaveBeenCalledWith('[SSE] Connection error:', expect.any(Event))
+  })
+
+  describe('keeping the task list complete', () => {
+    const doneTask = (number: number): Task => ({
+      id: `task-${number}`,
+      number,
+      title: `Task ${number}`,
+      description: '',
+      status: 'done',
+      priority: 'medium',
+      order: number,
+      assignees: [],
+      categories: [],
+      createdAt: '2025-01-15T10:00:00Z',
+      updatedAt: '2025-01-15T10:00:00Z',
+    })
+    const created = (task: Task, clientMutationId: string | null = null): TaskEvent => ({
+      eventType: 'task.created',
+      taskId: task.id,
+      timestamp: task.createdAt,
+      clientMutationId,
+      task,
+    })
+
+    // Each list request stays pending until the test resolves it with a snapshot.
+    const renderTasks = () => {
+      const requests: ((tasks: Task[]) => void)[] = []
+      const { result } = renderHook(() => ({
+        events: useTaskEvents(),
+        tasks: useQuery({
+          queryKey: ['tasks'],
+          queryFn: () => new Promise<Task[]>((resolve) => { requests.push(resolve) }),
+        }),
+      }), { wrapper })
+      const respond = async (index: number, tasks: Task[]) => {
+        await waitFor(() => expect(requests.length).toBeGreaterThan(index))
+        await act(async () => { requests[index](tasks) })
+      }
+      const numbers = () => queryClient.getQueryData<Task[]>(['tasks'])?.map((task) => task.number)
+      return { result, requests, respond, numbers }
+    }
+    const send = (type: string, data: unknown) =>
+      act(async () => { eventSourceInstance!.simulateMessage(type, data) })
+
+    it('refetches when the stream connects, to pick up tasks created before it', async () => {
+      const { respond, numbers } = renderTasks()
+      await respond(0, [doneTask(1)])
+      await send('ping', 'connected')
+      await respond(1, [doneTask(1), doneTask(2)])
+      await waitFor(() => expect(numbers()).toEqual([1, 2]))
+    })
+
+    it('does not let an older in-flight response remove tasks added by events', async () => {
+      const { result, requests, respond, numbers } = renderTasks()
+      await respond(0, [doneTask(1)])
+      await act(async () => { void result.current.tasks.refetch() })
+      await waitFor(() => expect(requests).toHaveLength(2))
+      await send('task.created', created(doneTask(2)))
+      await respond(1, [doneTask(1)])
+      expect(numbers()).toEqual([1, 2])
+      await respond(2, [doneTask(1), doneTask(2)])
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+      expect(numbers()).toEqual([1, 2])
+    })
+
+    it('replaces an older in-flight response when the event is our own mutation', async () => {
+      const { result, requests, respond, numbers } = renderTasks()
+      await respond(0, [doneTask(1)])
+      await act(async () => { void result.current.tasks.refetch() })
+      await waitFor(() => expect(requests).toHaveLength(2))
+      result.current.events.trackMutation('own')
+      await send('task.created', created(doneTask(2), 'own'))
+      await respond(1, [doneTask(1)])
+      await respond(2, [doneTask(1), doneTask(2)])
+      await waitFor(() => expect(numbers()).toEqual([1, 2]))
+    })
+
+    it('does not show a partial list when events arrive during the first load', async () => {
+      const { requests, respond, numbers } = renderTasks()
+      await waitFor(() => expect(requests).toHaveLength(1))
+      await send('task.created', created(doneTask(2)))
+      expect(numbers()).toBeUndefined()
+      await respond(0, [doneTask(1)])
+      await respond(1, [doneTask(1), doneTask(2)])
+      await waitFor(() => expect(numbers()).toEqual([1, 2]))
+    })
+
+    it('does not refetch for events when no request is in flight', async () => {
+      const { requests, respond, numbers } = renderTasks()
+      await respond(0, [doneTask(1)])
+      await send('task.created', created(doneTask(2)))
+      await waitFor(() => expect(numbers()).toEqual([1, 2]))
+      expect(requests).toHaveLength(1)
+    })
   })
 })
