@@ -7,12 +7,13 @@ import java.util.concurrent.ConcurrentLinkedDeque
 
 @Serializable
 data class TerminalMessage(
-    val type: String, // "input", "resize", "output", "error", "exit"
+    val type: String, // "input", "resize", "session", "output", "error", "exit"
     val data: String? = null,
     val cols: Int? = null,
     val rows: Int? = null,
     val code: Int? = null,
-    val message: String? = null
+    val message: String? = null,
+    val sessionId: String? = null
 )
 
 @Serializable

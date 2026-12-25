@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { TerminalDialog } from './TerminalDialog'
 
 // Mock the API
@@ -26,17 +26,30 @@ vi.mock('@/lib/api', () => ({
   },
 }))
 
+// Lets tests report the session ID the server would send, and count connections
+const terminalMock = vi.hoisted(() => ({
+  onSession: undefined as ((sessionId: string) => void) | undefined,
+  connections: [] as (string | undefined)[],
+}))
+
 // Mock the Terminal component
 vi.mock('./Terminal', () => ({
   Terminal: ({
     taskId,
     sessionId,
+    onSession,
     onClose,
   }: {
     taskId?: string
     sessionId?: string
+    onSession?: (sessionId: string) => void
     onClose?: () => void
   }) => {
+    // Like the real component, connect on mount and again when these props change
+    useEffect(() => {
+      terminalMock.connections.push(sessionId)
+      terminalMock.onSession = onSession
+    }, [sessionId, onSession, taskId])
     return (
       <div data-testid="terminal-component" data-task-id={taskId} data-session-id={sessionId}>
         Terminal Component
@@ -73,7 +86,7 @@ function renderWithQueryClient(ui: React.ReactElement) {
       },
     },
   })
-  return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>)
+  return { queryClient, ...render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>) }
 }
 
 
@@ -84,6 +97,8 @@ describe('TerminalDialog', () => {
     vi.clearAllMocks()
     // Reset to empty sessions by default
     mockListSessions.mockResolvedValue([])
+    terminalMock.onSession = undefined
+    terminalMock.connections = []
   })
 
   describe('rendering', () => {
@@ -284,6 +299,86 @@ describe('TerminalDialog', () => {
       await waitFor(() => {
         expect(screen.getByText('No active sessions')).toBeInTheDocument()
       })
+    })
+  })
+
+  describe('creating a session', () => {
+    const session = (id: string): MockSession => ({
+      id,
+      name: `Name of ${id}`,
+      workingDirectory: '/home/user',
+      lastActivity: new Date().toISOString(),
+    })
+
+    it.each([
+      { existing: [], button: 'Create Session' },
+      { existing: [session('old')], button: 'New Session' },
+    ])('keeps the new terminal connected after a list refresh ($button)', async ({ existing, button }) => {
+      const user = userEvent.setup()
+      mockListSessions.mockResolvedValue(existing)
+      const { queryClient } = renderWithQueryClient(
+        <TerminalDialog open={true} onOpenChange={mockOnOpenChange} />
+      )
+      await user.click(await screen.findByRole('button', { name: button }))
+      const terminal = screen.getByTestId('terminal-component')
+      expect(screen.queryByRole('button', { name: 'Back to Sessions' })).not.toBeInTheDocument()
+
+      // The list may refresh before the ID is known, and may include another client's session
+      mockListSessions.mockResolvedValue([...existing, session('new'), session('other')])
+      await act(() => queryClient.refetchQueries({ queryKey: ['terminalSessions'] }))
+      expect(screen.getByTestId('terminal-component')).toBe(terminal)
+
+      act(() => terminalMock.onSession?.('new'))
+      await act(() => queryClient.refetchQueries({ queryKey: ['terminalSessions'] }))
+      expect(screen.getByTestId('terminal-component')).toBe(terminal)
+      expect(screen.queryByText('Creating session...')).not.toBeInTheDocument()
+      expect(terminalMock.connections).toEqual([undefined])
+
+      await user.click(screen.getByRole('button', { name: 'Back to Sessions' }))
+      await user.click(screen.getByText('Name of new'))
+      expect(terminalMock.connections).toEqual([undefined, 'new'])
+    })
+
+    it('does not start another session when the list becomes empty', async () => {
+      const user = userEvent.setup()
+      const { queryClient } = renderWithQueryClient(
+        <TerminalDialog open={true} onOpenChange={mockOnOpenChange} />
+      )
+      await user.click(await screen.findByRole('button', { name: 'Create Session' }))
+      mockListSessions.mockResolvedValue([session('new')])
+      act(() => terminalMock.onSession?.('new'))
+      await user.click(screen.getByRole('button', { name: 'Back to Sessions' }))
+      await screen.findByText('Name of new')
+
+      mockListSessions.mockResolvedValue([])
+      await act(() => queryClient.refetchQueries({ queryKey: ['terminalSessions'] }))
+
+      expect(await screen.findByText('No active sessions')).toBeInTheDocument()
+      expect(terminalMock.connections).toEqual([undefined])
+    })
+
+    it('does not start another session when reopened after Escape', async () => {
+      const user = userEvent.setup()
+      function Example() {
+        const [open, setOpen] = useState(false)
+        return (
+          <>
+            <button onClick={() => setOpen(true)}>Open terminal</button>
+            <TerminalDialog open={open} onOpenChange={setOpen} />
+          </>
+        )
+      }
+      renderWithQueryClient(<Example />)
+      await user.click(screen.getByRole('button', { name: 'Open terminal' }))
+      await user.click(await screen.findByRole('button', { name: 'Create Session' }))
+      mockListSessions.mockResolvedValue([session('new')])
+      act(() => terminalMock.onSession?.('new'))
+
+      await user.keyboard('{Escape}')
+      await user.click(await screen.findByRole('button', { name: 'Open terminal' }))
+
+      expect(await screen.findByText('Name of new')).toBeInTheDocument()
+      expect(terminalMock.connections).toEqual([undefined])
     })
   })
 

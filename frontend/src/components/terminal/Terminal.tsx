@@ -8,11 +8,13 @@ import { useTerminalSession, type ConnectionStatus } from '@/hooks/useTerminalSe
 interface TerminalProps {
   taskId?: string
   sessionId?: string
+  /** Must be stable: a new callback identity reconnects the WebSocket. */
+  onSession?: (sessionId: string) => void
   onClose?: () => void
   onStatusChange?: (status: ConnectionStatus, error?: string) => void
 }
 
-export function Terminal({ taskId, sessionId, onClose, onStatusChange }: TerminalProps) {
+export function Terminal({ taskId, sessionId, onSession, onClose, onStatusChange }: TerminalProps) {
   const terminalRef = useRef<HTMLDivElement>(null)
   const xtermRef = useRef<XTerm | null>(null)
   const fitAddonRef = useRef<FitAddon | null>(null)
@@ -42,6 +44,7 @@ export function Terminal({ taskId, sessionId, onClose, onStatusChange }: Termina
   const { connectionStatus, send, resize, disconnect, error } = useTerminalSession({
     taskId,
     sessionId,
+    onSession,
     onOutput: handleOutput,
     onError: handleError,
     onExit: handleExit,

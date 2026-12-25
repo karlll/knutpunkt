@@ -163,6 +163,33 @@ export interface paths {
         patch: operations["renameTerminalSession"];
         trace?: never;
     };
+    "/terminal/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start or rejoin a terminal session (WebSocket)
+         * @description WebSocket endpoint. Without `sessionId` a new session is created; with it, the
+         *     connection attaches to that session and its buffered output is replayed.
+         *
+         *     Messages in both directions are JSON text frames, see `TerminalMessage`. When the
+         *     connection is attached to a session, the first message from the server is of type
+         *     `session` and carries the session's ID.
+         *
+         *     Closing the WebSocket does not end the session.
+         */
+        get: operations["connectTerminalSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks": {
         parameters: {
             query?: never;
@@ -295,6 +322,25 @@ export interface components {
              * @example /Users/user/project
              */
             workingDirectory: string;
+        };
+        /**
+         * @description Message on the terminal WebSocket. Client to server: `input` (`data`) and `resize`
+         *     (`cols`, `rows`). Server to client: `session` (`sessionId`), `output` (`data`),
+         *     `error` (`message`) and `exit` (`code`).
+         */
+        TerminalMessage: {
+            /** @enum {string} */
+            type: "input" | "resize" | "session" | "output" | "error" | "exit";
+            data?: string;
+            cols?: number;
+            rows?: number;
+            code?: number;
+            message?: string;
+            /**
+             * Format: uuid
+             * @description ID of the session the connection is attached to
+             */
+            sessionId?: string;
         };
         Setting: {
             /**
@@ -956,6 +1002,31 @@ export interface operations {
                         /** @example Session not found */
                         error?: string;
                     };
+                };
+            };
+        };
+    };
+    connectTerminalSession: {
+        parameters: {
+            query?: {
+                /** @description Existing session to rejoin */
+                sessionId?: string;
+                /** @description Task to associate with a new session */
+                taskId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Switching to the WebSocket protocol */
+            101: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TerminalMessage"];
                 };
             };
         };

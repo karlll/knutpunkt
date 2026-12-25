@@ -3,15 +3,18 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 export type ConnectionStatus = 'connecting' | 'connected' | 'disconnected' | 'error'
 
 export interface TerminalMessage {
-  type: 'output' | 'error' | 'exit'
+  type: 'session' | 'output' | 'error' | 'exit'
   data?: string
   message?: string
   code?: number
+  sessionId?: string
 }
 
 export interface UseTerminalSessionOptions {
   taskId?: string
   sessionId?: string
+  /** Called with the ID of the session the server attached this connection to. */
+  onSession?: (sessionId: string) => void
   onOutput?: (data: string) => void
   onError?: (error: string) => void
   onExit?: (code: number) => void
@@ -38,7 +41,7 @@ const WS_BASE_URL = import.meta.env.VITE_WS_BASE_URL || defaultWsBaseUrl()
 export function useTerminalSession(
   options: UseTerminalSessionOptions
 ): UseTerminalSessionResult {
-  const { taskId, sessionId, onOutput, onError, onExit } = options
+  const { taskId, sessionId, onSession, onOutput, onError, onExit } = options
 
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('connecting')
   const [error, setError] = useState<string | undefined>(undefined)
@@ -108,6 +111,12 @@ export function useTerminalSession(
           const message: TerminalMessage = JSON.parse(event.data)
 
           switch (message.type) {
+            case 'session':
+              if (message.sessionId && onSession) {
+                onSession(message.sessionId)
+              }
+              break
+
             case 'output':
               if (message.data && onOutput) {
                 onOutput(message.data)
@@ -161,7 +170,7 @@ export function useTerminalSession(
         reconnectTimeoutRef.current = null
       }
     }
-  }, [taskId, sessionId, onOutput, onError, onExit])
+  }, [taskId, sessionId, onSession, onOutput, onError, onExit])
 
   return {
     connectionStatus,

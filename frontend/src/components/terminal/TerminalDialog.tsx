@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Dialog,
@@ -40,8 +40,9 @@ export function TerminalDialog({ open, onOpenChange, taskId, onSwitchToTab }: Te
   const openerRef = useRef<HTMLElement | null>(null)
   const [terminalKey, setTerminalKey] = useState(0)
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null)
-  const [isCreatingNewSession, setIsCreatingNewSession] = useState(false)
-  const [sessionCountBeforeCreate, setSessionCountBeforeCreate] = useState<number | null>(null)
+  // True while showing a session that this dialog created. selectedSessionId stays null
+  // until the server reports the new session's ID.
+  const [isNewSession, setIsNewSession] = useState(false)
   const [sessionToDelete, setSessionToDelete] = useState<string | null>(null)
   const [sessionToRename, setSessionToRename] = useState<{ id: string; currentName: string } | null>(null)
   const [newSessionName, setNewSessionName] = useState('')
@@ -75,23 +76,37 @@ export function TerminalDialog({ open, onOpenChange, taskId, onSwitchToTab }: Te
     },
   })
 
+  const showSessionList = useCallback(() => {
+    setSelectedSessionId(null)
+    setIsNewSession(false)
+  }, [])
+
   const handleClose = useCallback(() => {
     onOpenChange(false)
     // Force remount of Terminal on next open for clean state
     setTerminalKey((prev) => prev + 1)
-    // Reset state
-    setSelectedSessionId(null)
-    setIsCreatingNewSession(false)
-    setSessionCountBeforeCreate(null)
-  }, [onOpenChange])
+    showSessionList()
+  }, [onOpenChange, showSessionList])
+
+  // Escape and the X button must reset state too, or reopening would create another session
+  const handleOpenChange = useCallback((nextOpen: boolean) => {
+    if (nextOpen) {
+      onOpenChange(true)
+    } else {
+      handleClose()
+    }
+  }, [onOpenChange, handleClose])
 
   const handleNewSession = useCallback(() => {
-    // Store current session count before creating new session
-    setSessionCountBeforeCreate(sessions?.length ?? 0)
-    setIsCreatingNewSession(true)
+    setIsNewSession(true)
     setSelectedSessionId(null)
     setTerminalKey((prev) => prev + 1)
-  }, [sessions])
+  }, [])
+
+  const handleSessionAttached = useCallback((sessionId: string) => {
+    setSelectedSessionId(sessionId)
+    queryClient.invalidateQueries({ queryKey: ['terminalSessions'] })
+  }, [queryClient])
 
   const handleSelectSession = useCallback((sessionId: string) => {
     // Check if this session is pinned as a tab
@@ -100,8 +115,7 @@ export function TerminalDialog({ open, onOpenChange, taskId, onSwitchToTab }: Te
       onSwitchToTab(sessionId)
     } else {
       // Session not pinned - show in modal (current behavior)
-      setIsCreatingNewSession(false)
-      setSessionCountBeforeCreate(null)
+      setIsNewSession(false)
       setSelectedSessionId(sessionId)
       setTerminalKey((prev) => prev + 1)
     }
@@ -128,29 +142,14 @@ export function TerminalDialog({ open, onOpenChange, taskId, onSwitchToTab }: Te
     }
   }, [sessionToRename, newSessionName, renameSessionMutation])
 
-  // Reset creating state when session count increases (new session created)
-  useEffect(() => {
-    if (
-      isCreatingNewSession &&
-      sessionCountBeforeCreate !== null &&
-      sessions &&
-      sessions.length > sessionCountBeforeCreate
-    ) {
-      // Remember completion so a later session deletion cannot restart creation.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setIsCreatingNewSession(false)
-      setSessionCountBeforeCreate(null)
-    }
-  }, [isCreatingNewSession, sessionCountBeforeCreate, sessions])
-
   // Determine which view to show
-  const hasNoSessions = !sessions || sessions.length === 0
-  const showEmptyState = !sessionsLoading && !sessionsError && hasNoSessions && !isCreatingNewSession
-  const showSessionPicker = sessions && sessions.length > 0 && !selectedSessionId && !isCreatingNewSession
-  const showTerminal = !showEmptyState && !showSessionPicker
+  // The terminal is shown only on request, never as a fallback: mounting it without a
+  // session ID starts a new session.
+  const showTerminal = isNewSession || selectedSessionId !== null
+  const showSessionPicker = !showTerminal && sessions && sessions.length > 0
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         className="kp-secondary-dialog kp-terminal-dialog max-w-4xl flex flex-col"
         onOpenAutoFocus={() => {
@@ -177,15 +176,26 @@ export function TerminalDialog({ open, onOpenChange, taskId, onSwitchToTab }: Te
             <p>Couldn&apos;t load terminal sessions.</p>
             <Button variant="outline" onClick={() => void refetch()}>Try again</Button>
           </div>
-        ) : showEmptyState ? (
-          <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8">
-            <h3 className="text-lg font-semibold">No active sessions</h3>
-            <p className="text-sm text-muted-foreground text-center max-w-md">
-              You don't have any active terminal sessions. Create a new session to get started.
-            </p>
-            <Button onClick={handleNewSession} className="mt-2">
-              Create Session
-            </Button>
+        ) : showTerminal ? (
+          <div className="flex-1 min-h-0 relative">
+            {open && (
+              <Terminal
+                key={terminalKey}
+                taskId={taskId}
+                // Passing a new session's ID here would reconnect, so leave it out
+                sessionId={isNewSession ? undefined : selectedSessionId ?? undefined}
+                onSession={isNewSession ? handleSessionAttached : undefined}
+                onClose={handleClose}
+              />
+            )}
+            {!selectedSessionId && (
+              <div className="absolute inset-0 flex items-center justify-center bg-background/80 backdrop-blur-sm">
+                <div className="flex flex-col items-center gap-2">
+                  <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+                  <p className="text-sm text-muted-foreground">Creating session...</p>
+                </div>
+              </div>
+            )}
           </div>
         ) : showSessionPicker ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8 overflow-hidden">
@@ -265,30 +275,21 @@ export function TerminalDialog({ open, onOpenChange, taskId, onSwitchToTab }: Te
               </Button>
             </div>
           </div>
-        ) : showTerminal ? (
-          <div className="flex-1 min-h-0 relative">
-            {open && (
-              <Terminal
-                key={terminalKey}
-                taskId={taskId}
-                sessionId={selectedSessionId || undefined}
-                onClose={handleClose}
-              />
-            )}
-            {isCreatingNewSession && (
-              <div className="absolute inset-0 flex items-center justify-center bg-background/80 backdrop-blur-sm">
-                <div className="flex flex-col items-center gap-2">
-                  <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-                  <p className="text-sm text-muted-foreground">Creating session...</p>
-                </div>
-              </div>
-            )}
+        ) : (
+          <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8">
+            <h3 className="text-lg font-semibold">No active sessions</h3>
+            <p className="text-sm text-muted-foreground text-center max-w-md">
+              You don't have any active terminal sessions. Create a new session to get started.
+            </p>
+            <Button onClick={handleNewSession} className="mt-2">
+              Create Session
+            </Button>
           </div>
-        ) : null}
+        )}
 
         <DialogFooter>
-          {selectedSessionId && sessions && sessions.length > 0 && (
-            <Button variant="ghost" onClick={() => setSelectedSessionId(null)}>
+          {selectedSessionId && (
+            <Button variant="ghost" onClick={showSessionList}>
               Back to Sessions
             </Button>
           )}

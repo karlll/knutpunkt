@@ -242,6 +242,22 @@ describe('useTerminalSession', () => {
       })
     })
 
+    it('calls onSession with the session ID without reconnecting', async () => {
+      const onSession = vi.fn()
+      const { result } = renderHook(() => useTerminalSession({ onSession }))
+
+      await waitFor(() => {
+        expect(result.current.connectionStatus).toBe('connected')
+      })
+      const socket = mockWs
+
+      mockWs?.simulateMessage({ type: 'session', sessionId: 'session-1' })
+
+      expect(onSession).toHaveBeenCalledWith('session-1')
+      expect(mockWs).toBe(socket)
+      expect(result.current.connectionStatus).toBe('connected')
+    })
+
     it('calls onError when receiving error message', async () => {
       const onError = vi.fn()
       const { result } = renderHook(() => useTerminalSession({ onError }))
