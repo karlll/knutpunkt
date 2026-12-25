@@ -2,17 +2,44 @@
 
 A local Kanban board for humans and AI agents working together.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/board-dark.png">
+  <img src="docs/images/screenshots/board-light.png" alt="Knutpunkt board with tasks in the Planned, Ongoing and Done columns">
+</picture>
+
 ## Overview
 
 Tasks are stored as Markdown files with YAML frontmatter in `tasks/{planned,ongoing,done}/` directories. The backend provides a REST API and Server-Sent Events for real-time updates. The frontend is a React application with drag-and-drop Kanban board interface.
 
 ### Screenshots
 
-![Kanban board with drag-and-drop task management](docs/images/board-with-columns.png)
-*Three-column Kanban board with task cards showing priorities and categories.*
+**Edit tasks in Markdown**, with a preview, syntax highlighting and optional Vim keybindings.
 
-![Task editor with Markdown support and syntax highlighting](docs/images/edit-task.png)
-*Built-in Markdown editor with syntax highlighting and Vim mode support. Vim mode is configurable.*
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/task-editor-dark.png">
+  <img src="docs/images/screenshots/task-editor-light.png" alt="Task editor showing a Markdown description, status, priority, assignees and categories">
+</picture>
+
+**Move tasks** by dragging them, or from the menu on each card.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/drag-and-drop-dark.png">
+  <img src="docs/images/screenshots/drag-and-drop-light.png" alt="A task card being dragged from Planned to Ongoing">
+</picture>
+
+**Use the terminal** without leaving the board. Here, `kp` lists the planned tasks and claims one.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/terminal-dark.png">
+  <img src="docs/images/screenshots/terminal-light.png" alt="Built-in terminal listing and claiming tasks with the kp command">
+</picture>
+
+**Follow workflow runs** from [Dirigent](https://github.com/karlll/dirigent), next to the board.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/workflows-dark.png">
+  <img src="docs/images/screenshots/workflows-light.png" alt="Workflow pane listing running and completed Dirigent workflow runs">
+</picture>
 
 ### Agent interaction, examples
 
@@ -54,22 +81,26 @@ The MarkdownEditor has support for VIM mode. If it is active, a small label belo
 ## Acceptance Criteria
 
 - [ ] Indicator and mode information is available for VIM mode
-- [ ] When VIM mode is inactive, nothing is displayed%
+- [ ] When VIM mode is inactive, nothing is displayed
 ```
 
 ## Features
 
 - Kanban board with three columns (planned, ongoing, done)
-- Drag-and-drop task ordering and status changes
-- Edit tasks with built-in Markdown editor, VIM mode support (configurable).
+- Drag-and-drop task ordering and status changes, plus a keyboard-accessible menu on each card
+- Built-in Markdown editor with preview and optional Vim keybindings
+- Filter by title, number or category (press `/`)
 - Real-time updates via Server-Sent Events
 - File-based storage using Markdown with YAML frontmatter
-- Task filtering and categorization
+- Light and dark themes that follow the system setting, and a layout that adapts to small screens
+- Archive for older done tasks
+- Built-in terminal with sessions you can rejoin or pin as tabs (off by default)
+- Workflow pane for following [Dirigent](https://github.com/karlll/dirigent) runs; it expects Dirigent at `http://127.0.0.1:8081`
 - Agent skill and `kp` CLI for AI coding agents such as Claude Code and GitHub Copilot
 
 ## Prerequisites
 
-- Node.js 18+
+- Node.js 20.19+ or 22.12+ (to build the frontend; the `kp` CLI needs Node.js 20+)
 - Java 17+
 - Make (optional, for convenience commands)
 
@@ -108,16 +139,21 @@ APP_LOG_LEVEL=DEBUG ./start.sh ./tasks
 
 Access the application at http://127.0.0.1:8080
 
+> [!WARNING]
+> Knutpunkt has no login and listens on all network interfaces by default. Add
+> `--host=127.0.0.1` to accept connections from your own computer only, especially with
+> `--terminal=true`, which gives anyone who can reach the board a shell on your computer.
+
 ### Running from JAR
 
-If you have the pre-built JAR file, you can run it directly with Java:
+Download the JAR from the [latest release](https://github.com/karlll/knutpunkt/releases/latest), or use the one you built, and run it with Java:
 
 ```bash
 # Specify tasks directory (required)
 java -jar build/knutpunkt-<version>.jar /path/to/tasks
 
 # With options
-java -jar build/knutpunkt-<version>.jar /path/to/tasks --port=9090 --cache=true
+java -jar build/knutpunkt-<version>.jar /path/to/tasks --port=9090 --host=127.0.0.1
 ```
 
 ### CLI Options
@@ -187,7 +223,7 @@ cd frontend
 # Development server with API mocks
 npm run dev
 
-# Development server with real backend
+# Development server with real backend (expects it on port 8080)
 npm run dev:local
 
 # Run tests
@@ -213,8 +249,8 @@ The frontend runs on http://127.0.0.1:5173 (Vite default).
 ```bash
 cd backend
 
-# Run development server
-./gradlew run
+# Run development server (the path is relative to backend/)
+./gradlew run --args="../tasks"
 
 # Run tests
 ./gradlew test
@@ -304,11 +340,20 @@ Base URL: `http://127.0.0.1:8080/api/v1`
 - `POST /tasks` - Create task
 - `PUT /tasks/{id}` - Update task
 - `DELETE /tasks/{id}` - Delete task
+- `PATCH /tasks/{id}/status` - Update task status
 - `PATCH /tasks/{id}/order` - Update task order/status
 - `GET /events/tasks` - SSE stream of task events
 - `GET /events/files` - SSE stream of file events
 - `GET /settings` - Backend configuration
+- `PUT /settings` - Update a setting (only `title` can be changed)
 - `GET /version` - Version information
+
+With `--terminal=true`:
+
+- `GET /terminal/sessions` - List terminal sessions
+- `PATCH /terminal/sessions/{id}` - Rename a session
+- `DELETE /terminal/sessions/{id}` - End a session
+- `WS /terminal/session` - Start or rejoin a session
 
 ## Agent Skills
 
