@@ -247,11 +247,45 @@ after subscribing the client. Regression tests cover the provider used by the ap
 packaged application, an open board showed all 40 tasks created while it was disconnected
 without a page refresh.
 
-Remaining work:
+On 2026-12-25 the packaged application was compared again with the board, card menu and
+failed-move, editor, settings, settings-error, server-settings and load-failure references,
+at 1440 x 900 in light and dark, using the mockup's own tasks. New task, Markdown preview,
+archive and delete confirmation were also checked, as were the board, editor, settings,
+server settings and archive at 360 x 740. The following mismatches were fixed:
 
-- Verify a live workflow service, the remaining reference screens, and any remaining
-  accessibility and failure scenarios. Obtain acceptance of any further visual
-  differences found before closing #9.
+- The collapsed workflow pane cast its shadow over the right edge of the board.
+- The workflow viewer's bundled Tailwind utilities overrode the application's responsive
+  classes, centering dialog headings. Its styles now load in a lower cascade layer. With
+  fixture data the instance list is unchanged; the detail graph now fills the pane height.
+- Dialogs other than the editor used a darker backdrop than the scrim token, larger titles
+  and title-case headings. The delete confirmation used the page color, not the surface.
+- Long server-settings paths lost their end, and overlapped their label at 360 px. They now
+  truncate in the middle and move below the label on narrow screens.
+- Inline code in the Markdown editor had no chip background, the network warning had no
+  icon, and the settings switch did not follow the specified size and border.
+
+The backticks around inline code are outside the chip background, unlike the mockup, and
+the context menu omits the mockup's delete-key hint because there is no such shortcut.
+Drag visuals and animations could not be judged in this pass because the browser window was
+in the background; the stage 5 comparison covers them. The workflow pane now starts
+closed instead of covering the Done lane; a pane left open is still remembered.
+
+The workflow pane was also verified on 2026-12-25 against a live dirigent service (0.1.0,
+`294b485`) consuming an isolated board's task events. Moving a task to Ongoing started a
+run, which appeared in the open list and completed there without a refresh. The detail
+graph updated its steps live. Two problems outside this repository were found:
+
+- `@dirigent/workflow-viewer`: the detail header keeps showing RUNNING after the run
+  finishes, until the run is reopened.
+- dirigent reports a run that ends in a `fail` step as COMPLETED rather than FAILED.
+
+Known gaps, accepted by the user: physical touch devices and a screen reader have not been
+tested. Touch was exercised with emulated events, and accessibility with keyboard and axe.
+
+Final checks on 2026-12-25: 397 frontend tests, frontend lint and build, backend tests, the
+MCP build and `make build` passed.
+
+Remaining work: review and merge.
 
 Checks run during this stage:
 

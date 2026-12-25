@@ -33,7 +33,7 @@ function DeleteTaskDialogContent({ task, open, onOpenChange, onDeleted }: Delete
     <AlertDialog open={open} onOpenChange={(next) => { if (!mutation.isPending) onOpenChange(next) }}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete Task</AlertDialogTitle>
+          <AlertDialogTitle>Delete task</AlertDialogTitle>
           <AlertDialogDescription>
             Are you sure you want to delete "{task.title}"? This action cannot be undone.
           </AlertDialogDescription>

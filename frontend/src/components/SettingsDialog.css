@@ -8,6 +8,22 @@
   box-shadow: var(--kp-shadow-dialog);
 }
 
+.kp-settings-dialog > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  top: 14px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--kp-radius-control);
+  color: var(--kp-muted);
+}
+
+.kp-settings-dialog > button:hover {
+  background: var(--kp-chip);
+}
+
 .kp-settings-header {
   min-height: 68px;
   flex-direction: row;
@@ -338,6 +354,29 @@
   text-overflow: ellipsis;
 }
 
+.kp-server-path {
+  display: flex;
+  min-width: 0;
+}
+
+.kp-server-path-head {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 640px) {
+  .kp-server-row-path {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .kp-server-row-path dd {
+    justify-content: space-between;
+  }
+}
+
 .kp-copy-button {
   width: 36px;
   height: 36px;
@@ -353,6 +392,9 @@
 }
 
 .kp-host-warning {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 3px 8px;
   border-radius: 6px;
   background: var(--kp-hi-bg);

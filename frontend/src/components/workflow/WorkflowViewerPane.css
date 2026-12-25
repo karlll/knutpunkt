@@ -5,6 +5,11 @@
   box-shadow: var(--kp-shadow-dialog);
 }
 
+/* Off screen while collapsed, but its shadow would still fall on the Done lane. */
+.kp-workflow-pane[inert] {
+  box-shadow: none;
+}
+
 .kp-workflow-pane > div:last-child {
   padding-top: 20px;
 }

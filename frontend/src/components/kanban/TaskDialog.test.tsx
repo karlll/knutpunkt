@@ -341,7 +341,7 @@ describe('TaskDialog', () => {
       await user.click(screen.getByRole('button', { name: 'Assign' }))
       await user.type(screen.getByRole('textbox', { name: 'Add assignee' }), 'new person')
       await user.click(screen.getByRole('button', { name: 'Cancel' }))
-      expect(screen.getByRole('alertdialog')).toHaveTextContent('Unsaved Changes')
+      expect(screen.getByRole('alertdialog')).toHaveTextContent('Unsaved changes')
     })
 
     it('allows closing without confirmation when no changes made', async () => {
@@ -358,7 +358,7 @@ describe('TaskDialog', () => {
 
       // Should close directly without showing confirmation
       expect(onOpenChange).toHaveBeenCalledWith(false)
-      expect(screen.queryByText('Unsaved Changes')).not.toBeInTheDocument()
+      expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument()
     })
 
     it('shows confirmation when closing with unsaved title changes via Cancel button', async () => {
@@ -381,7 +381,7 @@ describe('TaskDialog', () => {
 
       // Should show confirmation dialog
       await waitFor(() => {
-        expect(screen.getByText('Unsaved Changes')).toBeInTheDocument()
+        expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
         expect(screen.getByText("There's unsaved changes. Close anyway?")).toBeInTheDocument()
       })
 
@@ -409,7 +409,7 @@ describe('TaskDialog', () => {
 
       // Confirmation should appear
       await waitFor(() => {
-        expect(screen.getByText('Unsaved Changes')).toBeInTheDocument()
+        expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
       })
 
       // Click Cancel in confirmation dialog (find all cancel buttons, last one is the confirmation)
@@ -419,7 +419,7 @@ describe('TaskDialog', () => {
 
       // Should hide confirmation and keep main dialog open
       await waitFor(() => {
-        expect(screen.queryByText('Unsaved Changes')).not.toBeInTheDocument()
+        expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument()
       })
       expect(onOpenChange).not.toHaveBeenCalledWith(false)
       expect(screen.getByText('New task')).toBeInTheDocument()
@@ -445,7 +445,7 @@ describe('TaskDialog', () => {
 
       // Confirmation should appear
       await waitFor(() => {
-        expect(screen.getByText('Unsaved Changes')).toBeInTheDocument()
+        expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
       })
 
       // Click Close Anyway
@@ -476,7 +476,7 @@ describe('TaskDialog', () => {
 
       // Should show confirmation
       await waitFor(() => {
-        expect(screen.getByText('Unsaved Changes')).toBeInTheDocument()
+        expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
       })
     })
 
@@ -496,7 +496,7 @@ describe('TaskDialog', () => {
 
       // Should close without confirmation
       expect(onOpenChange).toHaveBeenCalledWith(false)
-      expect(screen.queryByText('Unsaved Changes')).not.toBeInTheDocument()
+      expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument()
     })
   })
 
@@ -737,7 +737,7 @@ describe('TaskDialog', () => {
       })
 
       // Unsaved changes dialog should NOT appear
-      expect(screen.queryByText('Unsaved Changes')).not.toBeInTheDocument()
+      expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument()
     })
 
     it('passes clientMutationId to API for deduplication', async () => {

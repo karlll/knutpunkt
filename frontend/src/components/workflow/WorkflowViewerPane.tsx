@@ -5,8 +5,6 @@ import { Button } from '@/components/ui/button'
 import { useResolvedTheme } from '@/hooks/useResolvedTheme'
 import { useWorkflowPaneStore } from '@/stores/workflowPaneStore'
 import { cn } from '@/lib/utils'
-import '@xyflow/react/dist/style.css'
-import '@dirigent/workflow-viewer/dist/index.css'
 import './WorkflowViewerPane.css'
 
 interface WorkflowViewerPaneProps {
@@ -53,7 +51,7 @@ export function WorkflowViewerPane({ apiBaseUrl = 'http://127.0.0.1:8081' }: Wor
       inert={!isExpanded}
       className={cn(
         'kp-workflow-pane absolute top-0 right-0 h-full z-40',
-        'flex flex-col border-l bg-background shadow-2xl',
+        'flex flex-col border-l bg-background',
         'transition-transform duration-300 ease-in-out',
         isExpanded ? 'translate-x-0' : 'translate-x-full'
       )}

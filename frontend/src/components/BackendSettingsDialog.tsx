@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/dialog'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
-import { ArrowLeftIcon, CopyIcon, ReloadIcon } from '@radix-ui/react-icons'
+import { ArrowLeftIcon, CopyIcon, ExclamationTriangleIcon, ReloadIcon } from '@radix-ui/react-icons'
 import './SettingsDialog.css'
 
 interface BackendSettingsDialogProps {
@@ -89,6 +89,22 @@ function ServerGroup({ title, children }: { title: string; children: ReactNode }
   )
 }
 
+const PATH_TAIL_LENGTH = 18
+
+/** Long paths truncate in the middle, so the folder name at the end stays visible. */
+function ServerValue({ value, isPath }: { value: string; isPath?: boolean }) {
+  if (!isPath || value.length <= PATH_TAIL_LENGTH) {
+    return <span className="kp-server-value" title={value}>{value}</span>
+  }
+  return (
+    <span className="kp-server-value kp-server-path" title={value}>
+      <span className="sr-only">{value}</span>
+      <span className="kp-server-path-head" aria-hidden="true">{value.slice(0, -PATH_TAIL_LENGTH)}</span>
+      <span aria-hidden="true">{value.slice(-PATH_TAIL_LENGTH)}</span>
+    </span>
+  )
+}
+
 function ServerRow({ label, settingKey, value, note, warning, copy }: {
   label: string
   settingKey: string
@@ -98,15 +114,15 @@ function ServerRow({ label, settingKey, value, note, warning, copy }: {
   copy?: boolean
 }) {
   return (
-    <div className="kp-server-row">
+    <div className={copy ? 'kp-server-row kp-server-row-path' : 'kp-server-row'}>
       <dt>
         {label}
         <code>{settingKey}</code>
         {note && <small>{note}</small>}
       </dt>
       <dd>
-        {warning && <span className="kp-host-warning">Reachable from your network</span>}
-        <span className="kp-server-value" title={value}>{value}</span>
+        {warning && <span className="kp-host-warning"><ExclamationTriangleIcon aria-hidden="true" />Reachable from your network</span>}
+        <ServerValue value={value} isPath={copy} />
         {copy && value && (
           <button type="button" className="kp-copy-button" aria-label="Copy path" title="Copy path" onClick={() => void navigator.clipboard?.writeText(value)}>
             <CopyIcon />

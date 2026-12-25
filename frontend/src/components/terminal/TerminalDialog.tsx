@@ -179,7 +179,7 @@ export function TerminalDialog({ open, onOpenChange, taskId, onSwitchToTab }: Te
           </div>
         ) : showEmptyState ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8">
-            <h3 className="text-lg font-semibold">No Active Sessions</h3>
+            <h3 className="text-lg font-semibold">No active sessions</h3>
             <p className="text-sm text-muted-foreground text-center max-w-md">
               You don't have any active terminal sessions. Create a new session to get started.
             </p>
@@ -189,7 +189,7 @@ export function TerminalDialog({ open, onOpenChange, taskId, onSwitchToTab }: Te
           </div>
         ) : showSessionPicker ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8 overflow-hidden">
-            <h3 className="text-lg font-semibold">Active Sessions</h3>
+            <h3 className="text-lg font-semibold">Active sessions</h3>
             <p className="text-sm text-muted-foreground text-center">
               You have {sessions.length} active session{sessions.length > 1 ? 's' : ''}.
               Reconnect to an existing session or start a new one.
@@ -301,7 +301,7 @@ export function TerminalDialog({ open, onOpenChange, taskId, onSwitchToTab }: Te
       <AlertDialog open={sessionToDelete !== null} onOpenChange={(open) => !open && setSessionToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Terminal Session?</AlertDialogTitle>
+            <AlertDialogTitle>Delete terminal session?</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to delete this terminal session? This will terminate the session and cannot be undone.
             </AlertDialogDescription>
@@ -321,7 +321,7 @@ export function TerminalDialog({ open, onOpenChange, taskId, onSwitchToTab }: Te
       <Dialog open={sessionToRename !== null} onOpenChange={(open) => !open && setSessionToRename(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Rename Terminal Session</DialogTitle>
+            <DialogTitle>Rename terminal session</DialogTitle>
             <DialogDescription>
               Enter a new name for this terminal session.
             </DialogDescription>

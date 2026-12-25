@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useRef, forwardRef, useImperativeHandle, useState } from 'react'
 import { EditorView, basicSetup } from 'codemirror'
 import { markdown } from '@codemirror/lang-markdown'
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
+import { tags } from '@lezer/highlight'
 import { vim, Vim, getCM, type CodeMirror, type CodeMirrorV } from '@replit/codemirror-vim'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 
 type VimMode = 'NORMAL' | 'INSERT' | 'VISUAL' | 'VISUAL LINE' | 'VISUAL BLOCK' | 'REPLACE'
+
+// Replaces the default highlighting: weight and background only, no colour.
+const markdownHighlight = HighlightStyle.define([
+  { tag: tags.heading, fontWeight: '600' },
+  { tag: tags.strong, fontWeight: '600' },
+  { tag: tags.emphasis, fontStyle: 'italic' },
+  { tag: tags.monospace, backgroundColor: 'var(--kp-chip)', borderRadius: '3px' },
+])
 
 function hasVimState(cm: CodeMirror | null): cm is CodeMirrorV {
   return Boolean(cm?.state.vim)
@@ -115,6 +125,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorRef, MarkdownEditorProps>
     const extensions = [
       basicSetup,
       markdown(),
+      syntaxHighlighting(markdownHighlight),
       EditorView.theme({
         '&': { backgroundColor: 'var(--kp-code)', color: 'var(--kp-text)' },
         '.cm-scroller': { fontFamily: 'var(--kp-font-mono)' },

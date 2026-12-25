@@ -84,7 +84,7 @@ export function ArchiveDialog({ tasks, open, onOpenChange }: ArchiveDialogProps)
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent size="2xl" className="kp-secondary-dialog kp-archive-dialog">
           <DialogHeader className="kp-secondary-header">
-            <DialogTitle>Archived Tasks</DialogTitle>
+            <DialogTitle>Archived tasks</DialogTitle>
             <DialogDescription>
               {sortedTasks.length} Done task{sortedTasks.length !== 1 ? 's' : ''} beyond the board&apos;s visible limit.
             </DialogDescription>
@@ -97,7 +97,7 @@ export function ArchiveDialog({ tasks, open, onOpenChange }: ArchiveDialogProps)
                   <TableHead className="w-[80px]">Task #</TableHead>
                   <TableHead>Title</TableHead>
                   <TableHead className="w-[100px]">Status</TableHead>
-                  <TableHead className="w-[140px]">Last Updated</TableHead>
+                  <TableHead className="w-[140px]">Last updated</TableHead>
                   <TableHead className="w-[80px]">Actions</TableHead>
                 </TableRow>
               </TableHeader>

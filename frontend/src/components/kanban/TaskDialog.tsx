@@ -365,7 +365,7 @@ function TaskDialogContent({ mode, task, open, onOpenChange, readOnly = false, i
       <AlertDialog open={showConfirmClose} onOpenChange={setShowConfirmClose}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Unsaved Changes</AlertDialogTitle>
+            <AlertDialogTitle>Unsaved changes</AlertDialogTitle>
             <AlertDialogDescription>There's unsaved changes. Close anyway?</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -47,6 +47,17 @@ describe('BackendSettingsDialog', () => {
     expect(screen.getByText('sse.keepaliveIntervalSeconds')).toBeInTheDocument()
   })
 
+  it('keeps the end of a long path visible and exposes the full path', async () => {
+    const path = '/Users/someone/Projects/a-rather-long-folder-name/docs/tasks'
+    vi.mocked(api.settings.get).mockResolvedValue({
+      settings: [{ key: 'tasks.directory', value: path, description: 'Tasks' }],
+    })
+    renderDialog()
+
+    expect(await screen.findByText(path)).toHaveClass('sr-only')
+    expect(screen.getByTitle(path)).toContainElement(screen.getByText(path.slice(-18)))
+  })
+
   it('shows loading state', () => {
     vi.mocked(api.settings.get).mockImplementation(() => new Promise(() => {}))
     renderDialog()

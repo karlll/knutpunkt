@@ -1,4 +1,9 @@
+/* The workflow viewer bundles its own Tailwind utilities. Keep them above the reset but
+   below ours, or they override the app's responsive classes. */
+@layer theme, base, workflow-viewer, components, utilities;
 @import "tailwindcss";
+@import "@xyflow/react/dist/style.css" layer(workflow-viewer);
+@import "@dirigent/workflow-viewer/dist/index.css" layer(workflow-viewer);
 @import "tw-animate-css";
 @import "./tokens.css";
 

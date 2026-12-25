@@ -28,7 +28,7 @@ describe('ArchiveDialog', () => {
       <ArchiveDialog tasks={tasks} open={true} onOpenChange={onOpenChange} />
     )
 
-    expect(screen.getByText('Archived Tasks')).toBeInTheDocument()
+    expect(screen.getByText('Archived tasks')).toBeInTheDocument()
   })
 
   it('displays task count in description', () => {
@@ -68,7 +68,7 @@ describe('ArchiveDialog', () => {
     expect(screen.getByText('Task #')).toBeInTheDocument()
     expect(screen.getByText('Title')).toBeInTheDocument()
     expect(screen.getByText('Status')).toBeInTheDocument()
-    expect(screen.getByText('Last Updated')).toBeInTheDocument()
+    expect(screen.getByText('Last updated')).toBeInTheDocument()
     expect(screen.getByText('Actions')).toBeInTheDocument()
   })
 
