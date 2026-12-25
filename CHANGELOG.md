@@ -7,7 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-25
+
+### Changed
+- **Breaking: command-line options replace environment variables**
+  - The tasks directory is now a required argument
+  - `PORT`, `HOST`, `TASKS_DIRECTORY`, `ENABLE_CACHE`, `TERMINAL_*` and
+    `SSE_KEEPALIVE_INTERVAL` are no longer read; use the matching options (see `--help`)
+    or a config file passed with `--config`
+  - Logging levels can still be set through environment variables
+- **Redesigned Frontend**
+  - New light and dark themes, branding and IBM Plex fonts
+  - Redesigned header, board lanes, task cards and task editor
+  - Settings, archive and terminal dialogs adapt to narrow screens
+
 ### Added
+- **Task Filter**
+  - Filter the tasks on the board without changing their order
+- **Card Actions**
+  - Action menu on each card, usable from the keyboard
+- **Configurable Board Title**
+  - Set with `--title` or in the config file, and editable in the Settings dialog
+  - `PUT /api/v1/settings` updates the title; `title.default` exposes the configured one
+- **Project Path**
+  - `--project-path` records which project a board manages
+- **Dirigent Workflow Pane**
+  - Collapsible pane for browsing Dirigent workflow runs and following them live
 - **Claude Code Agent Skill** (`skills/`)
   - `knutpunkt` skill wrapping the REST API through a dependency-free `kp` CLI
   - Automatic instance resolution: finds the board whose `--project-path` contains the
@@ -19,6 +44,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     deregister on shutdown, letting clients discover boards on any port
   - Registry location configurable via `$KNUTPUNKT_HOME`
   - Entries left by processes killed without a shutdown hook are pruned on the next write
+
+### Fixed
+- Tasks missing from an open board after a reconnect or rapid task creation
+- Boards on a port other than 8080 sending their requests to port 8080
+- Dependency vulnerabilities reported by `npm audit`
 
 ## [0.10.0] - 2026-01-24
 
@@ -84,6 +114,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - JAR manifest includes build metadata (version, timestamp, git commit)
 - Deployment: Single JAR with embedded static frontend
 
-[Unreleased]: https://github.com/karlll/knutpunkt/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/karlll/knutpunkt/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/karlll/knutpunkt/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/karlll/knutpunkt/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/karlll/knutpunkt/releases/tag/v0.9.0
