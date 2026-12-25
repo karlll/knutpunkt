@@ -4,11 +4,11 @@ This guide explains how to create demo recordings for the project documentation.
 
 ## Prerequisites
 
-### For Terminal Recordings (MCP Demo)
+### For Terminal Recordings (Agent Demo)
 
-Install VHS:
+Install asciinema and agg:
 ```bash
-brew install vhs
+brew install asciinema agg
 ```
 
 ### For Browser Recordings (UI Demo)
@@ -23,29 +23,17 @@ Or use an alternative:
 - **Linux**: [Peek](https://github.com/phw/peek)
 - **Cross-platform**: [OBS Studio](https://obsproject.com/)
 
-## Recording the MCP Demo
+## Recording the Agent Demo
 
-The MCP demo shows Claude Code interacting with the Knutpunkt task board.
-
-### Option 1: Using the VHS Script (Simulated)
-
-```bash
-# Generate the GIF from the script
-vhs docs/demo-mcp.tape
-
-# Output will be at docs/images/demo-mcp.gif
-```
-
-### Option 2: Real Recording with asciinema
-
-For a real recording showing actual Claude Code interaction:
+The agent demo shows Claude Code working with the board through the `knutpunkt` skill.
+Install the skill first; see [skills/README.md](../skills/README.md).
 
 ```bash
-# 1. Ensure backend is running
-./start.sh
+# 1. Start a board for the project
+./start.sh ./tasks --project-path="$PWD"
 
-# 2. Start recording
-asciinema rec docs/demo-mcp.cast
+# 2. Start recording, in another terminal in the same project
+asciinema rec demo-agent.cast
 
 # 3. In the recording, demonstrate:
 #    - Launch Claude Code
@@ -57,7 +45,7 @@ asciinema rec docs/demo-mcp.cast
 # 4. Stop recording (Ctrl+D or exit)
 
 # 5. Convert to GIF
-agg --theme mocha docs/demo-mcp.cast docs/images/demo-mcp.gif
+agg demo-agent.cast docs/images/demo-agent.gif
 ```
 
 ## Recording the Browser UI Demo
@@ -161,10 +149,10 @@ Once you have the GIFs, add them to the README:
 **Markdown editing**
 ![Built-in Markdown editor](docs/images/demo-markdown-editor.gif)
 
-### MCP Integration
+### Agent Integration
 
 **Working with tasks via Claude Code**
-![MCP server interaction](docs/images/demo-mcp.gif)
+![Agent interaction](docs/images/demo-agent.gif)
 ```
 
 ## Tips for Great Recordings
@@ -177,21 +165,6 @@ Once you have the GIFs, add them to the README:
 6. **Retry**: Don't hesitate to re-record if something goes wrong
 
 ## Troubleshooting
-
-### VHS Issues
-
-**Script runs too fast**:
-- Increase `Sleep` durations
-- Adjust `PlaybackSpeed` to < 1.0
-
-**Terminal looks wrong**:
-- Try different themes: `Set Theme "Dracula"`, `"GitHub Dark"`, etc.
-- Adjust `FontSize` and dimensions (`Width`, `Height`)
-
-**GIF too large**:
-- Reduce `Width` and `Height`
-- Lower `TypingSpeed` to make recording shorter
-- Use fewer sleep pauses
 
 ### Kap Issues
 
@@ -211,7 +184,7 @@ Once you have the GIFs, add them to the README:
 After recording, ensure files are in:
 ```
 docs/images/
-├── demo-mcp.gif          # MCP/terminal demo
+├── demo-agent.gif        # Agent/terminal demo
 ├── demo-create-task.gif  # Creating a task
 ├── demo-drag-drop.gif    # Drag and drop
 └── demo-markdown-editor.gif  # Markdown editing

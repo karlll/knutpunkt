@@ -14,7 +14,7 @@ Tasks are stored as Markdown files with YAML frontmatter in `tasks/{planned,ongo
 ![Task editor with Markdown support and syntax highlighting](docs/images/edit-task.png)
 *Built-in Markdown editor with syntax highlighting and Vim mode support. Vim mode is configurable.*
 
-### MCP server interaction, examples 
+### Agent interaction, examples
 
 - **User:** _"List tasks"_
 - **User:** _"Claim task #2, read and propose a solution"_
@@ -65,7 +65,7 @@ The MarkdownEditor has support for VIM mode. If it is active, a small label belo
 - Real-time updates via Server-Sent Events
 - File-based storage using Markdown with YAML frontmatter
 - Task filtering and categorization
-- MCP (Model Context Protocol) server for AI assistant integration
+- Agent skill and `kp` CLI for AI coding agents such as Claude Code and GitHub Copilot
 
 ## Prerequisites
 
@@ -281,9 +281,7 @@ knutpunkt/
 │       ├── routes/           # HTTP routes
 │       ├── plugins/          # Ktor plugins
 │       └── utils/            # Utilities
-├── mcp-server/               # MCP server for AI integration
-│   └── src/
-├── skills/                   # Claude Code agent skills (kp CLI)
+├── skills/                   # Agent skill and kp CLI
 │   └── knutpunkt/
 ├── tasks/                    # Task storage (file-based)
 │   ├── planned/
@@ -312,24 +310,21 @@ Base URL: `http://127.0.0.1:8080/api/v1`
 - `GET /settings` - Backend configuration
 - `GET /version` - Version information
 
-## MCP Server Integration
+## Agent Skills
 
-The MCP (Model Context Protocol) server enables AI assistants like Claude Code to interact with the Knutpunkt task board. It provides tools for creating, listing, claiming, and managing tasks through natural language commands.
+`skills/` contains a skill that lets AI coding agents such as Claude Code and GitHub
+Copilot list, create, claim and update tasks through the `kp` CLI. It costs almost no
+context until the board is actually used, and finds the right board automatically when
+several instances run for several projects.
 
-**Setup**: See [docs/MCP_SERVER.md](docs/MCP_SERVER.md) for installation, configuration, and usage examples.
-
-## Agent Skills (Claude Code)
-
-For Claude Code, `skills/` provides the same capabilities as a skill instead of an MCP
-server: near-zero context cost until the board is actually used, and automatic
-resolution of which board to talk to when several instances run for several projects.
+To install it for Claude Code:
 
 ```sh
 ./skills/install.sh
 ln -s ~/.claude/skills/knutpunkt/scripts/kp ~/.local/bin/kp   # optional, puts kp on PATH
 ```
 
-Every `kp` call goes through Claude Code's `Bash` tool, so allowlist it in
+In Claude Code, every `kp` call goes through the `Bash` tool, so allowlist it in
 `~/.claude/settings.json` to avoid a permission prompt per call:
 
 ```json
@@ -337,13 +332,11 @@ Every `kp` call goes through Claude Code's `Bash` tool, so allowlist it in
 ```
 
 **Setup**: See [skills/README.md](skills/README.md) for the full details, including
-scoping the allowlist per project. The MCP server remains the integration path for
-Claude Desktop, Copilot, and other MCP clients.
+GitHub Copilot setup and scoping the allowlist per project.
 
 ## Documentation
 
-- [skills/README.md](skills/README.md) - Agent skills for Claude Code
-- [docs/MCP_SERVER.md](docs/MCP_SERVER.md) - MCP server setup and usage guide
+- [skills/README.md](skills/README.md) - Agent skill setup for Claude Code and GitHub Copilot
 - [docs/TASK_WRITING_GUIDE.md](docs/TASK_WRITING_GUIDE.md) - Guidelines for writing effective tasks
 - [api/openapi.yaml](api/openapi.yaml) - Complete API specification
 

@@ -35,7 +35,7 @@ kp ls                                  # whole board, grouped by column
 kp ls --status planned --priority high # filters: --status --priority --assignee --category
 kp get 12                              # full task incl. description (accepts 12, #12 or a UUID)
 
-kp claim 12 --agent "Claude Code"      # planned -> ongoing, adds the agent as assignee
+kp claim 12 --agent "<your name>"      # planned -> ongoing, adds the agent as assignee
 kp done 12                             # -> done
 kp move 12 planned                     # any column change
 
@@ -54,8 +54,10 @@ output otherwise; it is much more compact.
 When the user asks to work on a task:
 
 1. `kp get <n>` to read it in full.
-2. `kp claim <n> --agent "Claude Code"` before starting, so the board shows who is on it.
-   Only `planned` tasks can be claimed.
+2. `kp claim <n> --agent "<your name>"` before starting, so the board shows who is on it.
+   Use the name of the agent you are running as, e.g. "Claude Code" or "GitHub Copilot",
+   not the user's name. Always pass `--agent`; it defaults to "Claude Code". Only
+   `planned` tasks can be claimed.
 3. Do the work.
 4. `kp done <n>` when the acceptance criteria are met — not before.
 
