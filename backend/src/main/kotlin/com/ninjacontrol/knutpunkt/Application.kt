@@ -61,7 +61,7 @@ class KnutpunktCommand(private val startServer: (AppConfig) -> Unit = ::startKnu
 
     private val host: String? by option(
         "--host",
-        help = "Server host"
+        help = "Address to listen on (0.0.0.0 for all network interfaces)"
     )
 
     private val title: String? by option(
@@ -133,7 +133,7 @@ class KnutpunktCommand(private val startServer: (AppConfig) -> Unit = ::startKnu
 
     companion object {
         const val DEFAULT_PORT = 8080
-        const val DEFAULT_HOST = "0.0.0.0"
+        const val DEFAULT_HOST = "127.0.0.1"
         const val DEFAULT_TITLE = "Knutpunkt"
         const val DEFAULT_TERMINAL_TIMEOUT = 30L
         const val DEFAULT_TERMINAL_BUFFER = 100

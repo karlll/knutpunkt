@@ -50,6 +50,35 @@ class KnutpunktCommandTest {
     }
 
     @Test
+    fun `server listens on loopback unless a host is configured`() {
+        val tempDir = Files.createTempDirectory("config-host-test").toFile()
+        val originalConfigFile = System.getProperty("config.file")
+        val configFile = tempDir.resolve("application.conf").apply {
+            writeText("""ktor.deployment.host = "192.0.2.1"""")
+        }
+        val emptyConfigFile = tempDir.resolve("empty.conf").apply { writeText("") }
+        try {
+            fun resolveHost(vararg options: String): String {
+                System.clearProperty("config.file")
+                ConfigFactory.invalidateCaches()
+                var resolved: AppConfig? = null
+                KnutpunktCommand { resolved = it }.parse(listOf(tempDir.absolutePath, *options))
+                return requireNotNull(resolved).host
+            }
+
+            assertEquals("127.0.0.1", resolveHost())
+            assertEquals("127.0.0.1", resolveHost("--config", emptyConfigFile.absolutePath))
+            assertEquals("192.0.2.1", resolveHost("--config", configFile.absolutePath))
+            assertEquals("0.0.0.0", resolveHost("--config", configFile.absolutePath, "--host", "0.0.0.0"))
+        } finally {
+            if (originalConfigFile == null) System.clearProperty("config.file")
+            else System.setProperty("config.file", originalConfigFile)
+            ConfigFactory.invalidateCaches()
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `missing tasks directory argument produces error`() {
         val command = KnutpunktCommand()
         assertFailsWith<MissingArgument> {

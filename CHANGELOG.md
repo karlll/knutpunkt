@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Breaking: the server only accepts connections from the same computer by default**
+  - The default host is now `127.0.0.1` instead of `0.0.0.0`
+  - Use `--host=0.0.0.0` to reach a board from other devices, such as a phone or from
+    outside a container
+
+### Added
+- `LICENSE` file with the MIT license
+- `make run` accepts `TASKS=<dir>` and `ARGS="<options>"`
+
+### Fixed
+- `make run` failing because no tasks directory was passed
+
 ## [0.12.0] - 2026-12-25
 
 ### Removed

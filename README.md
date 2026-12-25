@@ -140,9 +140,9 @@ APP_LOG_LEVEL=DEBUG ./start.sh ./tasks
 Access the application at http://127.0.0.1:8080
 
 > [!WARNING]
-> Knutpunkt has no login and listens on all network interfaces by default. Add
-> `--host=127.0.0.1` to accept connections from your own computer only, especially with
-> `--terminal=true`, which gives anyone who can reach the board a shell on your computer.
+> Knutpunkt has no login, so by default it only accepts connections from your own computer.
+> With `--host=0.0.0.0`, anyone on your network can read and change the board. Avoid
+> combining that with `--terminal=true`, which also gives them a shell on your computer.
 
 ### Running from JAR
 
@@ -153,7 +153,7 @@ Download the JAR from the [latest release](https://github.com/karlll/knutpunkt/r
 java -jar build/knutpunkt-<version>.jar /path/to/tasks
 
 # With options
-java -jar build/knutpunkt-<version>.jar /path/to/tasks --port=9090 --host=127.0.0.1
+java -jar build/knutpunkt-<version>.jar /path/to/tasks --port=9090 --title="My Project"
 ```
 
 ### CLI Options
@@ -163,7 +163,7 @@ The tasks directory is a required positional argument. All other settings are op
 | Option | Description | Default |
 |--------|-------------|---------|
 | `--port`, `-p` | Server port | 8080 |
-| `--host` | Server host | 0.0.0.0 |
+| `--host` | Address to listen on (`0.0.0.0` for all network interfaces) | 127.0.0.1 |
 | `--title` | Application title | Knutpunkt |
 | `--cache` | Enable task caching (true/false) | true |
 | `--terminal` | Enable PTY terminal support (true/false) | false |
@@ -183,7 +183,7 @@ directory with `$KNUTPUNKT_HOME`), and removes itself on shutdown:
 [
   {
     "port": 8091,
-    "host": "0.0.0.0",
+    "host": "127.0.0.1",
     "projectPath": "/Users/karl/Projects/foo",
     "tasksDirectory": "/Users/karl/Projects/foo/tasks",
     "title": "Foo",
@@ -269,6 +269,10 @@ The backend runs on http://127.0.0.1:8080.
 ```bash
 # Build everything
 make build
+
+# Run the backend from source, on ./tasks or another folder
+make run
+make run TASKS=/path/to/tasks ARGS="--port=9090"
 
 # Run all tests (frontend + backend)
 make test
@@ -387,4 +391,4 @@ GitHub Copilot setup and scoping the allowlist per project.
 
 ## License
 
-MIT
+[MIT](LICENSE)

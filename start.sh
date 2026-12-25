@@ -14,7 +14,7 @@
 #
 # Options (passed through to the application):
 #   --port=<int>               Server port [default: 8080]
-#   --host=<text>              Server host [default: 0.0.0.0]
+#   --host=<text>              Address to listen on [default: 127.0.0.1]
 #   --title=<text>             Application title [default: Knutpunkt]
 #   --cache=<true|false>       Enable task caching [default: true]
 #   --terminal=<true|false>    Enable PTY terminal support [default: false]
