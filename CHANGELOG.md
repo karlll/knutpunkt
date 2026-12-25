@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - `make run` failing because no tasks directory was passed
+- A new terminal session returning to the session list within 5 seconds
+  - The server now sends a `session` message with the session ID when a terminal connects
 
 ## [0.12.0] - 2026-12-25
 

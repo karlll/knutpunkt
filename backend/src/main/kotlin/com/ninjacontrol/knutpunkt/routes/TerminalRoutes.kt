@@ -99,6 +99,10 @@ fun Route.terminalRoutes(terminalService: TerminalService) {
             }
             sessionId = session.id
 
+            // Tell the client which session it is attached to before any output, so that a
+            // client that created a session can identify it without guessing from the list
+            send(Frame.Text(Json.encodeToString(TerminalMessage(type = "session", sessionId = session.id))))
+
             // Replay buffered output for reconnected sessions
             if (existingSessionId != null) {
                 logger.debug("Replaying ${session.outputBuffer.size} buffered outputs for session $sessionId")

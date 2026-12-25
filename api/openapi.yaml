@@ -357,6 +357,41 @@ paths:
                     type: string
                     example: "Session name cannot be empty"
 
+  /terminal/session:
+    get:
+      summary: Start or rejoin a terminal session (WebSocket)
+      description: |
+        WebSocket endpoint. Without `sessionId` a new session is created; with it, the
+        connection attaches to that session and its buffered output is replayed.
+
+        Messages in both directions are JSON text frames, see `TerminalMessage`. When the
+        connection is attached to a session, the first message from the server is of type
+        `session` and carries the session's ID.
+
+        Closing the WebSocket does not end the session.
+      operationId: connectTerminalSession
+      tags:
+        - terminal
+      parameters:
+        - name: sessionId
+          in: query
+          description: Existing session to rejoin
+          schema:
+            type: string
+            format: uuid
+        - name: taskId
+          in: query
+          description: Task to associate with a new session
+          schema:
+            type: string
+      responses:
+        '101':
+          description: Switching to the WebSocket protocol
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TerminalMessage'
+
   /tasks:
     get:
       summary: List all tasks
@@ -702,6 +737,33 @@ components:
           type: string
           description: Current working directory of the terminal session
           example: "/Users/user/project"
+
+    TerminalMessage:
+      type: object
+      description: |
+        Message on the terminal WebSocket. Client to server: `input` (`data`) and `resize`
+        (`cols`, `rows`). Server to client: `session` (`sessionId`), `output` (`data`),
+        `error` (`message`) and `exit` (`code`).
+      required:
+        - type
+      properties:
+        type:
+          type: string
+          enum: [input, resize, session, output, error, exit]
+        data:
+          type: string
+        cols:
+          type: integer
+        rows:
+          type: integer
+        code:
+          type: integer
+        message:
+          type: string
+        sessionId:
+          type: string
+          format: uuid
+          description: ID of the session the connection is attached to
 
     Setting:
       type: object
