@@ -3,6 +3,10 @@
 # Extract version from build.gradle.kts
 VERSION := $(shell grep '^version = ' backend/build.gradle.kts | sed 's/version = "\(.*\)"/\1/')
 
+# Tasks directory and extra server options for `make run`
+TASKS ?= tasks
+ARGS ?=
+
 # Default target
 help:
 	@echo "Knutpunkt - Kanban Task Board"
@@ -10,7 +14,7 @@ help:
 	@echo "Available targets:"
 	@echo "  make build        - Build frontend and backend, create JAR"
 	@echo "  make dist         - Build and copy JAR to ./build directory"
-	@echo "  make run          - Run the application (port 8080)"
+	@echo "  make run          - Run the application (TASKS=<dir>, ARGS=\"--port=9090\")"
 	@echo "  make clean        - Clean all build artifacts"
 	@echo "  make test         - Run all tests (frontend + backend)"
 	@echo "  make test-frontend - Run frontend tests only"
@@ -39,8 +43,7 @@ dist: build
 
 # Run the application
 run:
-	@echo "Starting Knutpunkt on http://127.0.0.1:8080"
-	cd backend && ./gradlew run --no-daemon
+	cd backend && ./gradlew run --no-daemon --args="'$(abspath $(TASKS))' $(ARGS)"
 
 # Clean build artifacts
 clean:

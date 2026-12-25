@@ -66,7 +66,7 @@ src/main/kotlin/com/ninjacontrol/knutpunkt/
 
 Development mode:
 ```bash
-./gradlew run
+./gradlew run --args="../tasks"
 ```
 
 Production (from project root):
@@ -75,7 +75,8 @@ make dist
 ./start.sh /path/to/tasks
 ```
 
-Server starts on `http://127.0.0.1:8080`
+Server starts on `http://127.0.0.1:8080`. It only accepts connections from this computer
+unless you pass `--host`.
 
 ## API Endpoints
 
@@ -118,10 +119,12 @@ curl -N http://127.0.0.1:8080/api/v1/events/tasks
 
 ## Configuration
 
-Environment variables:
-- `TASKS_DIRECTORY` - Task storage location (default: `../tasks`)
-- `APP_LOG_LEVEL` - Logging level (DEBUG, INFO, WARN, ERROR)
-- `TERMINAL_ENABLED` - Enable terminal feature (default: false)
+The tasks directory is a required argument. Other settings are command-line options or come
+from a file passed with `--config` (see `application.conf.example`). Run
+`./gradlew run --args="--help"` for the full list.
+
+Logging levels are set with the environment variables `APP_LOG_LEVEL`, `KTOR_LOG_LEVEL` and
+`LOG_LEVEL` (DEBUG, INFO, WARN, ERROR).
 
 ## Task File Format
 
