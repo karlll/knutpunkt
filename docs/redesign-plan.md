@@ -206,8 +206,8 @@ effective and configured titles, additional terminal and SSE settings, and archi
 overflow wording. Settings are vertically centered rather than positioned at the
 reference's fixed top offset; the server dialog remains nested above Settings and its
 scrim is consequently darker. The settings switch and some spacing differ from the
-reference. The user tested the redesign and accepted its overall appearance and
-behavior; the specific differences above have not been individually reviewed.
+reference. On 2026-12-25 the user accepted, for now, these differences and those recorded
+above for the header, cards and task editor.
 
 At 360 × 740, with reduced motion and touch enabled, the archive, terminal session
 picker and workflow pane opened; the keyboard filter shortcut also worked. On the
@@ -238,13 +238,20 @@ until refreshed: task events and filesystem events are deliberately separate, an
 the frontend subscribes to task events. This behavior is not treated as an
 established release blocker.
 
+The incomplete archive overflow after rapid API task creations had two reproducible
+causes: the task stream does not replay events, so tasks created before it connected or
+while it reconnected were missed; and a list request already in flight could overwrite
+tasks added by events. The board now refetches whenever the stream connects and replaces
+an in-flight list request when an event arrives. The server sends its initial ping only
+after subscribing the client. Regression tests cover the provider used by the app. In the
+packaged application, an open board showed all 40 tasks created while it was disconnected
+without a page refresh.
+
 Remaining work:
 
-- A rapid sequence of API task creations did not show the full archive overflow
-  until refresh; investigate event/refetch ordering.
 - Verify a live workflow service, the remaining reference screens, and any remaining
-  accessibility and failure scenarios. Complete the visual comparison and obtain
-  acceptance of its specific differences before closing #9.
+  accessibility and failure scenarios. Obtain acceptance of any further visual
+  differences found before closing #9.
 
 Checks run during this stage:
 
