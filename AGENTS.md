@@ -2,7 +2,7 @@
 
 Knutpunkt is a local Kanban board. Tasks are persisted as Markdown files with YAML
 frontmatter; the Kotlin/Ktor backend exposes them through a REST API and SSE, and the
-React frontend, MCP server, and `kp` skill CLI are clients of that API.
+React frontend and the `kp` skill CLI are clients of that API.
 
 ## Project Areas
 
@@ -12,9 +12,8 @@ React frontend, MCP server, and `kp` skill CLI are clients of that API.
 - `frontend/` contains the React/TypeScript application. API calls live in
   `src/lib/api.ts`; shared server state uses TanStack Query, while app-local state uses
   the Zustand stores.
-- `mcp-server/` contains the TypeScript MCP adapter and its API client. MCP tools should
+- `skills/knutpunkt/` contains the agent skill and dependency-free `kp` CLI. `kp` should
   call the Knutpunkt API rather than implement separate task persistence.
-- `skills/knutpunkt/` contains the Claude Code skill and dependency-free `kp` CLI.
 - `docs/`, `skills/`, and `api/` contain user and integration documentation; `.github/`
   contains CI and release workflows.
 
@@ -22,10 +21,10 @@ React frontend, MCP server, and `kp` skill CLI are clients of that API.
 
 - Keep task statuses (`planned`, `ongoing`, `done`), priorities (`low`, `medium`,
   `high`), and API behavior consistent across the OpenAPI spec, backend, frontend,
-  MCP server, and skill CLI.
+  and skill CLI.
 - When changing the API, update `api/openapi.yaml` and regenerate frontend types with
-  `cd frontend && npm run generate-types`. The MCP server maintains its own API types
-  in `mcp-server/src/api/client.ts`; keep those aligned when affected.
+  `cd frontend && npm run generate-types`. Keep `skills/knutpunkt/scripts/kp` and
+  `skills/knutpunkt/references/api.md` aligned when affected.
 - Preserve the Markdown task-file format and status-directory behavior when changing
   backend persistence. Account for filesystem events as well as API-originated events
   when changing task updates.
@@ -41,7 +40,6 @@ Run commands from the indicated directory:
 | Full application tests | `make test` |
 | Frontend | `cd frontend && npm test && npm run lint && npm run build` |
 | Backend | `cd backend && ./gradlew test --no-daemon` |
-| MCP server | `cd mcp-server && npm run build` |
 | Packaged application | `make build` |
 
 Use the narrowest relevant tests first, then run broader checks when a change crosses

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- **Breaking: MCP server** (`mcp-server/`)
+  - Use the `knutpunkt` agent skill and its `kp` CLI instead; see `skills/README.md` for
+    Claude Code and GitHub Copilot setup
+  - The last version that includes the MCP server is v0.11.0
+
+### Changed
+- The agent skill tells agents to claim tasks under their own name
+
 ## [0.11.0] - 2026-12-25
 
 ### Changed
