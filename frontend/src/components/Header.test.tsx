@@ -10,8 +10,7 @@ describe('Header', () => {
 
     expect(screen.getByRole('heading', { name: 'My board' })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Knutpunkt Logo' })).toBeInTheDocument()
-    expect(screen.getByLabelText(path)).toHaveAttribute('title', path)
-    expect(screen.getByLabelText(path)).toHaveTextContent(path)
+    expect(screen.getByTitle(path)).toContainElement(screen.getByText(path))
   })
 
   it('omits a missing path and optionally hides the logo', () => {

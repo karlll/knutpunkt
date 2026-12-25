@@ -44,7 +44,7 @@ it('keeps pinned terminal navigation while opening workflows and new tasks on th
   const { unmount } = render(<App />)
 
   expect(await screen.findByRole('heading', { name: 'Project' })).toBeInTheDocument()
-  expect(screen.getByLabelText('/projects/project')).toHaveAttribute('title', '/projects/project')
+  expect(screen.getByTitle('/projects/project')).toHaveTextContent('/projects/project')
   await user.type(screen.getByRole('textbox', { name: 'Filter tasks' }), 'docs')
   expect(screen.getByTestId('board-filter')).toHaveTextContent('docs')
   await user.clear(screen.getByRole('textbox', { name: 'Filter tasks' }))

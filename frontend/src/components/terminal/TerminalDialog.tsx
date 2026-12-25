@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Dialog,
@@ -37,6 +37,7 @@ interface TerminalDialogProps {
 export function TerminalDialog({ open, onOpenChange, taskId, onSwitchToTab }: TerminalDialogProps) {
   const queryClient = useQueryClient()
   const { togglePin, isPinned } = useTerminalStore()
+  const openerRef = useRef<HTMLElement | null>(null)
   const [terminalKey, setTerminalKey] = useState(0)
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null)
   const [isCreatingNewSession, setIsCreatingNewSession] = useState(false)
@@ -150,7 +151,18 @@ export function TerminalDialog({ open, onOpenChange, taskId, onSwitchToTab }: Te
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="kp-secondary-dialog kp-terminal-dialog max-w-4xl flex flex-col">
+      <DialogContent
+        className="kp-secondary-dialog kp-terminal-dialog max-w-4xl flex flex-col"
+        onOpenAutoFocus={() => {
+          openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+        }}
+        onCloseAutoFocus={(event) => {
+          if (openerRef.current?.isConnected && openerRef.current !== document.body) {
+            event.preventDefault()
+            openerRef.current.focus()
+          }
+        }}
+      >
         <DialogHeader className="kp-secondary-header">
           <DialogTitle>Terminal</DialogTitle>
           <DialogDescription className="sr-only">

@@ -76,8 +76,8 @@ export function Header({
                 <span
                   className="kp-header-path min-w-0 max-w-[180px] items-center font-mono text-xs text-muted-foreground"
                   title={projectPath}
-                  aria-label={projectPath}
                 >
+                  <span className="sr-only">{projectPath}</span>
                   <span className="min-w-0 truncate" aria-hidden="true">{projectPath.slice(0, pathSplit)}</span>
                   <span className="shrink-0" aria-hidden="true">{projectPath.slice(pathSplit)}</span>
                 </span>

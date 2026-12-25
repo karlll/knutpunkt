@@ -50,6 +50,7 @@ export function WorkflowViewerPane({ apiBaseUrl = 'http://127.0.0.1:8081' }: Wor
 
   return (
     <div
+      inert={!isExpanded}
       className={cn(
         'kp-workflow-pane absolute top-0 right-0 h-full z-40',
         'flex flex-col border-l bg-background shadow-2xl',

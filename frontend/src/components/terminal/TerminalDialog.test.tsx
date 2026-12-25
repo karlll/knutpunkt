@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useState } from 'react'
 import { TerminalDialog } from './TerminalDialog'
 
 // Mock the API
@@ -86,6 +87,25 @@ describe('TerminalDialog', () => {
   })
 
   describe('rendering', () => {
+    it('returns focus to the opener after closing', async () => {
+      function Example() {
+        const [open, setOpen] = useState(false)
+        return (
+          <>
+            <button onClick={() => setOpen(true)}>Open terminal</button>
+            <TerminalDialog open={open} onOpenChange={setOpen} />
+          </>
+        )
+      }
+      const user = userEvent.setup()
+      renderWithQueryClient(<Example />)
+      const opener = screen.getByRole('button', { name: 'Open terminal' })
+      await user.click(opener)
+      await screen.findByRole('dialog')
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(opener).toHaveFocus())
+    })
+
     it('renders dialog when open is true', async () => {
       renderWithQueryClient(<TerminalDialog open={true} onOpenChange={mockOnOpenChange} />)
 

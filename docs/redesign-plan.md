@@ -206,28 +206,45 @@ effective and configured titles, additional terminal and SSE settings, and archi
 overflow wording. Settings are vertically centered rather than positioned at the
 reference's fixed top offset; the server dialog remains nested above Settings and its
 scrim is consequently darker. The settings switch and some spacing differ from the
-reference. These remaining visual differences have not been accepted.
+reference. The user tested the redesign and accepted its overall appearance and
+behavior; the specific differences above have not been individually reviewed.
 
 At 360 × 740, with reduced motion and touch enabled, the archive, terminal session
-picker and workflow pane opened; the keyboard filter shortcut also worked. The
-workflow service was unavailable, so only its network-error state and navigation
-were checked, not a live workflow. On the isolated board, an API-created task
+picker and workflow pane opened; the keyboard filter shortcut also worked. On the
+isolated board, an API-created task
 appeared through SSE; filtering, keyboard-menu movement, and confirmed deletion
 worked. Archive overflow appeared after a refresh. System light and dark appearance,
 Done-limit validation, and server-settings load failure and retry were exercised.
 A failed title save triggered by closing Settings now keeps the draft visible and
 offers retry or explicit discard; closing waits for a pending title save.
 
-Release blockers and remaining work:
+Additional Chrome checks used an isolated backend with terminal support. A real
+terminal session was created, used, reconnected, pinned and unpinned; retained
+output was checked on a narrow screen in light and dark. Emulated touch events
+successfully moved a card, opened its action menu, scrolled a lane and cancelled a
+drag. Keyboard checks covered the terminal dialog's focus trap and return to its
+opener and confirmed the collapsed workflow pane is not reachable by Tab. The pane
+is now inert while collapsed, and the project path uses accessible text rather than
+an invalid label. Axe scans found no violations on the board, terminal picker or
+settings at 1440 × 900 light and 360 × 740 dark with reduced motion.
 
-- Editing an existing Markdown task on disk invalidated the backend cache, but the
-  open board did not update. The frontend subscribes to task events, not the
-  separate filesystem event stream. A refresh showed the edit.
+A fixture matching the workflow viewer's API exercised instance list, detail graph
+and back navigation. The service on port 8081 did not expose the expected workflow
+API, so this is not a live workflow verification. Physical touch devices and a
+screen reader have not been tested.
+
+Filesystem edits invalidate the backend cache, but the open board does not update
+until refreshed: task events and filesystem events are deliberately separate, and
+the frontend subscribes to task events. This behavior is not treated as an
+established release blocker.
+
+Remaining work:
+
 - A rapid sequence of API task creations did not show the full archive overflow
   until refresh; investigate event/refetch ordering.
-- Verify live terminal sessions and pinned tabs, a running workflow service, touch
-  moves, the remaining reference screens, and accessibility and failure scenarios.
-  Complete and obtain acceptance of the visual comparison before closing #9.
+- Verify a live workflow service, the remaining reference screens, and any remaining
+  accessibility and failure scenarios. Complete the visual comparison and obtain
+  acceptance of its specific differences before closing #9.
 
 Checks run during this stage:
 
@@ -236,6 +253,10 @@ Checks run during this stage:
 - `cd backend && ./gradlew test --no-daemon`: passed.
 - `cd mcp-server && npm run build`: passed.
 - `make build`: passed (including frontend production build and packaged JAR).
+- `cd frontend && npm test -- src/components/Header.test.tsx src/components/workflow/WorkflowViewerPane.test.tsx src/components/terminal/TerminalDialog.test.tsx`:
+  passed (45 tests) after the accessibility fixes.
+- `cd frontend && npm run lint && npm run build`: passed after the accessibility fixes.
+- `cd backend && ./gradlew shadowJar --no-daemon`: passed after rebuilding the frontend.
 
 The initial frontend test run on Node 26 failed because Node supplied an undefined
 `localStorage` to jsdom; test setup now provides an in-memory implementation only

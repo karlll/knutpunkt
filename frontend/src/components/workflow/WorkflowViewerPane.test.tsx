@@ -182,6 +182,7 @@ describe('Collapsible behavior', () => {
     const pane = screen.getByTestId('instance-browser').parentElement?.parentElement?.parentElement
     expect(pane).toHaveClass('absolute')
     expect(pane).toHaveClass('translate-x-0')
+    expect(pane).not.toHaveAttribute('inert')
   })
 
   it('shows close button when expanded', () => {
@@ -218,6 +219,7 @@ describe('Collapsible behavior', () => {
     expect(pane).toHaveClass('absolute')
     expect(pane).toHaveClass('right-0')
     expect(pane).toHaveClass('translate-x-full')
+    expect(pane).toHaveAttribute('inert')
   })
 
   it('hides close button when collapsed', () => {
